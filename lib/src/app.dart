@@ -1,28 +1,31 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:equitare/src/models/place.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'bloc/application_bloc.dart';
+import 'bloc/search_bloc.dart';
 import 'ui/home_screen.dart';
 
 class App extends StatelessWidget {
-  const App({Key? key}) : super(key: key);
+  App({Key? key}) : super(key: key);
 
-  // This widget is the root of your application.
+  final StreamController<Place> selectedPlace = StreamController<Place>();
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Equitare',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // Try running your application with "flutter run". You'll see the
-        // application has a blue toolbar. Then, without quitting the app, try
-        // changing the primarySwatch below to Colors.green and then invoke
-        // "hot reload" (press "r" in the console where you ran "flutter run",
-        // or simply save your changes to "hot reload" in a Flutter IDE).
-        // Notice that the counter didn't reset back to zero; the application
-        // is not restarted.
-        primarySwatch: Colors.blue,
-      ),
-      home: const HomeScreen(),
-    );
+    return MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => ApplicationBloc(selectedPlace)),
+          ChangeNotifierProvider(create: (_) => SearchBloc(selectedPlace)),
+        ],
+        child: MaterialApp(
+          title: 'Equitare',
+          theme: ThemeData(
+            primarySwatch: Colors.blue,
+          ),
+          home: const HomeScreen(),
+        ));
   }
 }
