@@ -24,7 +24,7 @@ class GooglePlaceSearch extends Place {
       geometry: Geometry.fromJson(json['geometry']),
       id: json['place_id'],
       vicinity: json['vicinity'],
-      name: json['formatted_address'],
+      name: json['name'],
     );
   }
 }

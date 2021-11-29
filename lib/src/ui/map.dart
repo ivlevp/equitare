@@ -17,6 +17,8 @@ class Map extends StatelessWidget {
     var _googleMap = GoogleMap(
         onMapCreated: appBloc.mapController.complete,
         myLocationEnabled: true,
+        myLocationButtonEnabled: false,
+        zoomControlsEnabled: false,
         circles: appBloc.circles,
         initialCameraPosition: CameraPosition(
           target: appBloc.currentLocation,

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/place.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -12,13 +13,14 @@ class App extends StatelessWidget {
   App({Key? key}) : super(key: key);
 
   final StreamController<Place> selectedPlace = StreamController<Place>();
+  final Completer<Location> currentLocation = Completer();
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
         providers: [
-          ChangeNotifierProvider(create: (_) => ApplicationBloc(selectedPlace)),
-          ChangeNotifierProvider(create: (_) => SearchBloc(selectedPlace)),
+          ChangeNotifierProvider(create: (_) => ApplicationBloc(selectedPlace, currentLocation)),
+          ChangeNotifierProvider(create: (_) => SearchBloc(selectedPlace, currentLocation)),
         ],
         child: MaterialApp(
           title: 'Equitare',

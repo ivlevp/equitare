@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 
+import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/place.dart';
 import 'package:equitare/src/service/geolocator_service.dart';
 import 'package:flutter/material.dart';
@@ -9,11 +11,11 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 class ApplicationBloc with ChangeNotifier {
   final _geolocatorService = GeolocatorService();
   final Completer<GoogleMapController> mapController = Completer();
+  final Completer<Location> _currentLocation;
   final Map<String, Circle> _circles = {};
-  final StreamController<Place> selectedPlace;
+  final StreamController<Place> _selectedPlace;
 
   Position? currentPosition;
-  List<Place>? searchResults;
   bool showPosition = true;
   bool passenger = true;
 
@@ -22,19 +24,21 @@ class ApplicationBloc with ChangeNotifier {
   get currentLocation =>
       LatLng(currentPosition!.latitude, currentPosition!.longitude);
 
-  ApplicationBloc(this.selectedPlace) {
-    selectedPlace.stream.listen((place) {
+  ApplicationBloc(this._selectedPlace, this._currentLocation) {
+    _selectedPlace.stream.listen((place) {
       _goToPlace(place);
     });
-    setCurrentPosition();
+    _setCurrentPosition();
   }
 
-  setCurrentPosition() async {
+  void _setCurrentPosition() async {
     currentPosition = await _geolocatorService.getCurrentLocation();
+    _currentLocation.complete(Location(lat: currentPosition!.latitude, lng: currentPosition!.longitude));
     notifyListeners();
   }
 
-  Future<void> _goToPlace(Place place) async {
+  void _goToPlace(Place place) async {
+    developer.log('_goToPlace("${place.name}" ${place.geometry.location.lat} ${place.geometry.location.lng})');
     final GoogleMapController controller = await mapController.future;
     controller.animateCamera(CameraUpdate.newCameraPosition(CameraPosition(
         target:
