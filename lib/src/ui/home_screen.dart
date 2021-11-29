@@ -1,6 +1,7 @@
 import 'package:equitare/src/bloc/application_bloc.dart';
 import 'package:equitare/src/ui/floating_search_bar.dart';
 import 'package:equitare/src/ui/map.dart';
+import 'package:equitare/src/ui/ride_details.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -53,19 +54,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _floatingPanel() {
     return Container(
-      decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.all(Radius.circular(12.0)),
-          boxShadow: [
-            BoxShadow(
-              blurRadius: 10.0,
-              color: Colors.grey,
-            ),
-          ]),
-      margin: const EdgeInsets.all(12.0),
-      child: const Center(
-        child: Text("This is the SlidingUpPanel when open"),
-      ),
-    );
+        decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.all(Radius.circular(12.0)),
+            boxShadow: [
+              BoxShadow(
+                blurRadius: 10.0,
+                color: Colors.grey,
+              ),
+            ]),
+        margin: const EdgeInsets.all(12.0),
+        child: const RideDetails());
   }
 }

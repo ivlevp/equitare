@@ -35,12 +35,14 @@ class ApplicationBloc with ChangeNotifier {
 
   void _setCurrentPosition() async {
     currentPosition = await _geolocatorService.getCurrentLocation();
-    _currentLocation.complete(Location(lat: currentPosition!.latitude, lng: currentPosition!.longitude));
+    _currentLocation.complete(Location(
+        lat: currentPosition!.latitude, lng: currentPosition!.longitude));
     notifyListeners();
   }
 
   void _goToPlace(Place place) async {
-    developer.log('_goToPlace("${place.name}" ${place.geometry.location.lat} ${place.geometry.location.lng})');
+    developer.log(
+        '_goToPlace("${place.name}" ${place.geometry.location.lat} ${place.geometry.location.lng})');
     final GoogleMapController controller = await mapController.future;
     controller.animateCamera(CameraUpdate.newCameraPosition(CameraPosition(
         target:
@@ -52,8 +54,7 @@ class ApplicationBloc with ChangeNotifier {
     developer.log('onMapTap()');
     if (panelController.isPanelOpen) {
       panelController.close();
-    }
-    else {
+    } else {
       panelController.open();
     }
   }
