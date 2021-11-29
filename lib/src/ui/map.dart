@@ -25,8 +25,9 @@ class Map extends StatelessWidget {
           zoom: 16.0,
         ),
         onTap: (LatLng point) {
-          appBloc.showPosition = !appBloc.showPosition;
+          appBloc.onMapTap(point);
           /* TODO onTap
+          appBloc.showPosition = !appBloc.showPosition;
           if (!appBloc.passenger) return;
 
           appBloc.onMapTap(point);

@@ -41,6 +41,7 @@ dependencies:
   material_floating_search_bar: ^0.3.6
   http: ^0.13.4
   implicitly_animated_reorderable_list: ^0.4.2
+  sliding_up_panel: ^2.0.0+1
 
 dev_dependencies:
   flutter_test:

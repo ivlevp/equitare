@@ -7,9 +7,11 @@ import 'package:equitare/src/service/geolocator_service.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:sliding_up_panel/sliding_up_panel.dart';
 
 class ApplicationBloc with ChangeNotifier {
   final _geolocatorService = GeolocatorService();
+  final panelController = PanelController();
   final Completer<GoogleMapController> mapController = Completer();
   final Completer<Location> _currentLocation;
   final Map<String, Circle> _circles = {};
@@ -44,5 +46,15 @@ class ApplicationBloc with ChangeNotifier {
         target:
             LatLng(place.geometry.location.lat, place.geometry.location.lng),
         zoom: 16)));
+  }
+
+  void onMapTap(LatLng point) {
+    developer.log('onMapTap()');
+    if (panelController.isPanelOpen) {
+      panelController.close();
+    }
+    else {
+      panelController.open();
+    }
   }
 }
