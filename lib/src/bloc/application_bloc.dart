@@ -43,25 +43,24 @@ class ApplicationBloc with ChangeNotifier {
   void _goToPlace(Place place) async {
     developer.log(
         '_goToPlace("${place.name}" ${place.geometry.location.lat} ${place.geometry.location.lng})');
-    final GoogleMapController controller = await _mapController.future;
-    controller.animateCamera(CameraUpdate.newCameraPosition(CameraPosition(
-        target:
-            LatLng(place.geometry.location.lat, place.geometry.location.lng),
-        zoom: 16)));
-  }
-
-  void onMapCreated(GoogleMapController controller) {
-    _mapController.complete(controller);
-    showPosition = true;
+    final controller = await _mapController.future;
+    await controller.animateCamera(CameraUpdate.newCameraPosition(
+        CameraPosition(
+            target: LatLng(
+                place.geometry.location.lat, place.geometry.location.lng),
+            zoom: 16)));
+    showPosition = false;
     notifyListeners();
   }
 
   void goHome() async {
     developer.log('goHome()');
-    final GoogleMapController controller = await _mapController.future;
-    controller.animateCamera(CameraUpdate.newCameraPosition(
-        CameraPosition(target: currentLocation, zoom: 16)));
     panelController.close();
+    final controller = await _mapController.future;
+    await controller.animateCamera(CameraUpdate.newCameraPosition(
+        CameraPosition(target: currentLocation, zoom: 16)));
+    showPosition = true;
+    notifyListeners();
   }
 
   void onMapTap(LatLng point) {
@@ -71,5 +70,11 @@ class ApplicationBloc with ChangeNotifier {
     } else {
       panelController.open();
     }
+  }
+
+  void onMapCreated(GoogleMapController controller) {
+    _mapController.complete(controller);
+    showPosition = true;
+    notifyListeners();
   }
 }

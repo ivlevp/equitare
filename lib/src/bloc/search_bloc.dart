@@ -16,15 +16,16 @@ class SearchBloc extends ChangeNotifier {
   List<Place> suggestions = [];
   List<Place> history = [];
 
-  String query = '';
-  String hint = 'Куда?';
+  static const _where = 'Куда?';
+  String hint = _where;
+  String _query = '';
 
   SearchBloc(this._selectedPlace, this._currentLocation);
 
   void onQueryChanged(String query) async {
-    if (query == this.query || query.trim().isEmpty) return;
+    if (query == _query || query.trim().isEmpty) return;
 
-    this.query = query;
+    _query = query;
     isLoading = true;
     notifyListeners();
 
@@ -39,6 +40,11 @@ class SearchBloc extends ChangeNotifier {
     var p = await _searchService.getPlace(place);
     hint = p.name;
     _selectedPlace.sink.add(p);
+    notifyListeners();
+  }
+
+  void clear() {
+    hint = _where;
     notifyListeners();
   }
 }

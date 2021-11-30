@@ -16,7 +16,11 @@ class SearchBar extends StatelessWidget {
     final actions = [
       FloatingSearchBarAction(
         child: CircularButton(
-            icon: const Icon(Icons.gps_fixed_rounded), onPressed: onGoHome),
+            icon: const Icon(Icons.gps_fixed_rounded),
+            onPressed: () {
+              Provider.of<SearchBloc>(context, listen: false).clear();
+              onGoHome();
+            }),
       ),
       FloatingSearchBarAction.searchToClear(
         showIfClosed: false,
