@@ -6,16 +6,13 @@ import 'package:implicitly_animated_reorderable_list/transitions.dart';
 import 'package:material_floating_search_bar/material_floating_search_bar.dart';
 import 'package:provider/provider.dart';
 
-Widget buildFloatingSearchBar() {
-  final controller = FloatingSearchBarController();
-  controller.show();
-
+Widget buildFloatingSearchBar(VoidCallback goHome) {
   final actions = [
     FloatingSearchBarAction(
-      showIfOpened: false,
+      //showIfOpened: false,
       child: CircularButton(
-        icon: const Icon(Icons.place),
-        onPressed: () {},
+        icon: const Icon(Icons.gps_fixed_rounded),
+        onPressed: goHome
       ),
     ),
     FloatingSearchBarAction.searchToClear(
@@ -24,22 +21,21 @@ Widget buildFloatingSearchBar() {
   ];
 
   return Consumer<SearchBloc>(
-      builder: (context, model, _) => FloatingSearchBar(
-            hint: model.hint,
+      builder: (_, searchBloc, __) => FloatingSearchBar(
+            hint: searchBloc.hint,
             automaticallyImplyBackButton: false,
-            controller: controller,
             clearQueryOnClose: true,
             iconColor: Colors.grey,
             transitionDuration: const Duration(milliseconds: 800),
             transitionCurve: Curves.easeInOutCubic,
             physics: const BouncingScrollPhysics(),
             actions: actions,
-            progress: model.isLoading,
+            progress: searchBloc.isLoading,
             debounceDelay: const Duration(milliseconds: 500),
-            onQueryChanged: model.onQueryChanged,
+            onQueryChanged: searchBloc.onQueryChanged,
             scrollPadding: EdgeInsets.zero,
             transition: SlideFadeFloatingSearchBarTransition(spacing: 16),
-            builder: (_, __) => buildExpandableBody(model),
+            builder: (_, __) => buildExpandableBody(searchBloc),
           ));
 }
 

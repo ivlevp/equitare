@@ -50,6 +50,14 @@ class ApplicationBloc with ChangeNotifier {
         zoom: 16)));
   }
 
+  void goHome() async {
+    developer.log('goHome()');
+    final GoogleMapController controller = await mapController.future;
+    controller.animateCamera(CameraUpdate.newCameraPosition(
+        CameraPosition(target: currentLocation, zoom: 16)));
+    panelController.close();
+  }
+
   void onMapTap(LatLng point) {
     developer.log('onMapTap()');
     if (panelController.isPanelOpen) {
