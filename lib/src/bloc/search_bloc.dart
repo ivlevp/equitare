@@ -7,7 +7,7 @@ import 'package:equitare/src/service/google_places_service.dart';
 import 'package:flutter/material.dart';
 
 class SearchBloc extends ChangeNotifier {
-  final _searchService = GooglePlacesService();/*OpenStreetPlacesService();*/
+  final _searchService = GooglePlacesService(); /*OpenStreetPlacesService();*/
   final StreamController<Place> _selectedPlace;
   final Completer<Location> _currentLocation;
 
@@ -28,7 +28,8 @@ class SearchBloc extends ChangeNotifier {
     isLoading = true;
     notifyListeners();
 
-    suggestions = await _searchService.getAutocomplete(query, await _currentLocation.future);
+    suggestions = await _searchService.getAutocomplete(
+        query, await _currentLocation.future);
 
     isLoading = false;
     notifyListeners();

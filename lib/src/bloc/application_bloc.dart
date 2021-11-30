@@ -12,13 +12,13 @@ import 'package:sliding_up_panel/sliding_up_panel.dart';
 class ApplicationBloc with ChangeNotifier {
   final _geolocatorService = GeolocatorService();
   final panelController = PanelController();
-  final Completer<GoogleMapController> mapController = Completer();
+  final _mapController = Completer();
   final Completer<Location> _currentLocation;
   final Map<String, Circle> _circles = {};
   final StreamController<Place> _selectedPlace;
 
   Position? currentPosition;
-  bool showPosition = true;
+  bool showPosition = false;
   bool passenger = true;
 
   get circles => _circles.values.toSet();
@@ -43,16 +43,22 @@ class ApplicationBloc with ChangeNotifier {
   void _goToPlace(Place place) async {
     developer.log(
         '_goToPlace("${place.name}" ${place.geometry.location.lat} ${place.geometry.location.lng})');
-    final GoogleMapController controller = await mapController.future;
+    final GoogleMapController controller = await _mapController.future;
     controller.animateCamera(CameraUpdate.newCameraPosition(CameraPosition(
         target:
             LatLng(place.geometry.location.lat, place.geometry.location.lng),
         zoom: 16)));
   }
 
+  void onMapCreated(GoogleMapController controller) {
+    _mapController.complete(controller);
+    showPosition = true;
+    notifyListeners();
+  }
+
   void goHome() async {
     developer.log('goHome()');
-    final GoogleMapController controller = await mapController.future;
+    final GoogleMapController controller = await _mapController.future;
     controller.animateCamera(CameraUpdate.newCameraPosition(
         CameraPosition(target: currentLocation, zoom: 16)));
     panelController.close();

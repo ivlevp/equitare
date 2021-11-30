@@ -9,7 +9,8 @@ import 'package:http/http.dart' as http;
 class OpenStreetPlacesService implements SearchService {
   @override
   Future<List<Place>> getAutocomplete(String query, Location location) async {
-    var url = 'https://photon.komoot.io/api/?q=$query&lon=${location.lng.round()}&lat=${location.lat.round()}&zoom=12&location_bias_scale=0.1';
+    var url =
+        'https://photon.komoot.io/api/?q=$query&lon=${location.lng.round()}&lat=${location.lat.round()}&zoom=12&location_bias_scale=0.1';
     var response = await http.get(Uri.parse(url));
     var json = convert.jsonDecode(response.body);
     var jsonResults = json['features'] as List;

@@ -14,13 +14,15 @@ class GooglePlacesService implements SearchService {
   Future<List<Place>> getAutocomplete(String query, Location location) async {
     final queryParameters = {
       'key': key,
-      'input':query,
-      'location': '${location.lat.toStringAsFixed(4)},${location.lng.toStringAsFixed(4)}',
+      'input': query,
+      'location':
+          '${location.lat.toStringAsFixed(4)},${location.lng.toStringAsFixed(4)}',
       'radius': '1000',
       'language': 'ru',
       'components': 'country:ru',
     };
-    var url = Uri.https('maps.googleapis.com', '/maps/api/place/autocomplete/json', queryParameters);
+    var url = Uri.https('maps.googleapis.com',
+        '/maps/api/place/autocomplete/json', queryParameters);
     var response = await http.get(url);
     var json = convert.jsonDecode(response.body);
     developer.log(response.body);
@@ -38,7 +40,8 @@ class GooglePlacesService implements SearchService {
       'language': 'ru',
       'fields': 'name,geometry,place_id,vicinity',
     };
-    var url = Uri.https('maps.googleapis.com', '/maps/api/place/details/json', queryParameters);
+    var url = Uri.https(
+        'maps.googleapis.com', '/maps/api/place/details/json', queryParameters);
     var response = await http.get(url);
     developer.log(response.body);
     var json = convert.jsonDecode(response.body);

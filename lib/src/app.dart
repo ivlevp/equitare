@@ -19,8 +19,10 @@ class App extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
         providers: [
-          ChangeNotifierProvider(create: (_) => ApplicationBloc(selectedPlace, currentLocation)),
-          ChangeNotifierProvider(create: (_) => SearchBloc(selectedPlace, currentLocation)),
+          ChangeNotifierProvider(
+              create: (_) => ApplicationBloc(selectedPlace, currentLocation)),
+          ChangeNotifierProvider(
+              create: (_) => SearchBloc(selectedPlace, currentLocation)),
         ],
         child: MaterialApp(
           title: 'Equitare',

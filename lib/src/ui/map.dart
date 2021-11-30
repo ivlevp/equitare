@@ -8,17 +8,30 @@ class Map extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appBloc = Provider.of<ApplicationBloc>(context);
+    return Consumer<ApplicationBloc>(
+        builder: (_, appBloc, __) => Stack(children: [
+              _buildMap(appBloc),
+              if (appBloc.showPosition)
+                FractionallySizedBox(
+                    heightFactor: 0.5,
+                    alignment: Alignment.topCenter,
+                    child: Container(
+                        alignment: Alignment.bottomCenter,
+                        child: const Icon(Icons.person_pin_circle_outlined,
+                            color: Colors.purple, size: 50)))
+            ]));
+  }
 
+  Widget _buildMap(ApplicationBloc appBloc) {
     //double mapWidth = MediaQuery.of(context).size.width;
     //double mapHeight = MediaQuery.of(context).size.height;
     //double iconSize = 40.0;
 
     var _googleMap = GoogleMap(
-        onMapCreated: appBloc.mapController.complete,
+        onMapCreated: appBloc.onMapCreated,
         myLocationEnabled: true,
         myLocationButtonEnabled: false,
-        zoomControlsEnabled: false,
+        zoomControlsEnabled: true,
         circles: appBloc.circles,
         initialCameraPosition: CameraPosition(
           target: appBloc.currentLocation,
