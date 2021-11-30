@@ -18,8 +18,9 @@ class ApplicationBloc with ChangeNotifier {
   final StreamController<Place> _selectedPlace;
 
   Position? currentPosition;
-  bool showPosition = false;
   bool passenger = true;
+  bool showPosition = false;
+  bool _showPositionAfterMove = false;
 
   get circles => _circles.values.toSet();
 
@@ -56,11 +57,10 @@ class ApplicationBloc with ChangeNotifier {
   void goHome() async {
     developer.log('goHome()');
     panelController.close();
+    _showPositionAfterMove = true;
     final controller = await _mapController.future;
     await controller.animateCamera(CameraUpdate.newCameraPosition(
         CameraPosition(target: currentLocation, zoom: 16)));
-    showPosition = true;
-    notifyListeners();
   }
 
   void onMapTap(LatLng point) {
@@ -73,7 +73,17 @@ class ApplicationBloc with ChangeNotifier {
   }
 
   void onMapCreated(GoogleMapController controller) {
+    developer.log('onMapCreated()');
     _mapController.complete(controller);
+    showPosition = true;
+    notifyListeners();
+  }
+
+  void onCameraIdle() {
+    developer.log('onCameraIdle()');
+    if (!_showPositionAfterMove) return;
+
+    _showPositionAfterMove = false;
     showPosition = true;
     notifyListeners();
   }
