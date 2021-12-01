@@ -21,6 +21,7 @@ class ApplicationBloc with ChangeNotifier {
   bool passenger = true;
   bool showPosition = false;
   bool _showPositionAfterMove = false;
+  static const zoom = 16.0;
 
   get circles => _circles.values.toSet();
 
@@ -49,7 +50,7 @@ class ApplicationBloc with ChangeNotifier {
         CameraPosition(
             target: LatLng(
                 place.geometry.location.lat, place.geometry.location.lng),
-            zoom: 16)));
+            zoom: zoom)));
     showPosition = false;
     notifyListeners();
   }
@@ -60,7 +61,7 @@ class ApplicationBloc with ChangeNotifier {
     _showPositionAfterMove = true;
     final controller = await _mapController.future;
     await controller.animateCamera(CameraUpdate.newCameraPosition(
-        CameraPosition(target: currentLocation, zoom: 16)));
+        CameraPosition(target: currentLocation, zoom: zoom)));
   }
 
   void onMapTap(LatLng point) {

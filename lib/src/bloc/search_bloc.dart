@@ -40,11 +40,16 @@ class SearchBloc extends ChangeNotifier {
     var p = await _searchService.getPlace(place);
     hint = p.name;
     _selectedPlace.sink.add(p);
+    history.removeWhere((element) => element.id == p.id);
+    history.insert(0, p);
+    if (history.length > 5) history.removeLast();
+    suggestions = history;
     notifyListeners();
   }
 
   void clear() {
     hint = _where;
+    suggestions = history;
     notifyListeners();
   }
 }
