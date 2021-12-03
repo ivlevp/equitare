@@ -12,5 +12,20 @@ class Place {
       required this.vicinity,
       required this.geometry});
 
+  factory Place.fromJson(Map<dynamic, dynamic> parsedJson) {
+    return Place(
+        id: parsedJson['id'],
+        name: parsedJson['name'],
+        vicinity: parsedJson['vicinity'],
+        geometry: Geometry.fromJson(parsedJson['geometry']));
+  }
+
+  Object toJson() => <String, dynamic>{
+        'id': id,
+        'name': name,
+        'vicinity': vicinity,
+        'geometry': geometry.toJson()
+      };
+
   String get level2Address => vicinity;
 }

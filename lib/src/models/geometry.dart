@@ -7,6 +7,9 @@ class Geometry {
 
   Geometry.empty() : location = Location.empty();
 
-  Geometry.fromJson(Map<dynamic, dynamic> parsedJson)
-      : location = Location.fromJson(parsedJson['location']);
+  factory Geometry.fromJson(Map<dynamic, dynamic> parsedJson) {
+    return Geometry(location: Location.fromJson(parsedJson['location']));
+  }
+
+  Object toJson() => <String, dynamic> {'location': location.toJson()};
 }

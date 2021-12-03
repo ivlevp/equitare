@@ -47,8 +47,8 @@ class ApplicationBloc with ChangeNotifier {
     final l = _location(place.geometry.location);
     developer.log('_goToPlace("${place.name}" $l)');
     final controller = await _mapController.future;
-    await controller.animateCamera(
-        CameraUpdate.newCameraPosition(CameraPosition(target: l, zoom: zoom * 0.97)));
+    await controller.animateCamera(CameraUpdate.newCameraPosition(
+        CameraPosition(target: l, zoom: zoom * 0.97)));
     showPosition = false;
     _placeTargetCircle(l);
     notifyListeners();
@@ -99,8 +99,7 @@ class ApplicationBloc with ChangeNotifier {
     if (notify) notifyListeners();
   }
 
-  void onCameraMoveStarted() {
-  }
+  void onCameraMoveStarted() {}
 
   void onCameraIdle() {
     developer.log('onCameraIdle()');
