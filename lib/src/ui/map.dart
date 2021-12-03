@@ -11,19 +11,19 @@ class Map extends StatelessWidget {
     return Consumer<ApplicationBloc>(
         builder: (_, appBloc, __) => Stack(children: [
               GoogleMap(
-                  onMapCreated: appBloc.onMapCreated,
-                  onCameraIdle: appBloc.onCameraIdle,
-                  myLocationEnabled: true,
-                  myLocationButtonEnabled: false,
-                  zoomControlsEnabled: true,
-                  circles: appBloc.circles,
-                  initialCameraPosition: CameraPosition(
-                    target: appBloc.currentLocation,
-                    zoom: ApplicationBloc.zoom,
-                  ),
-                  onTap: (LatLng point) {
-                    appBloc.onMapTap(point);
-                  }),
+                onMapCreated: appBloc.onMapCreated,
+                onCameraIdle: appBloc.onCameraIdle,
+                onCameraMoveStarted: appBloc.onCameraMoveStarted,
+                onTap: appBloc.onMapTap,
+                myLocationEnabled: true,
+                myLocationButtonEnabled: false,
+                zoomControlsEnabled: true,
+                circles: appBloc.circles,
+                initialCameraPosition: CameraPosition(
+                  target: appBloc.currentLocation,
+                  zoom: ApplicationBloc.zoom,
+                ),
+              ),
               if (appBloc.showPosition)
                 FractionallySizedBox(
                     heightFactor: 0.5,

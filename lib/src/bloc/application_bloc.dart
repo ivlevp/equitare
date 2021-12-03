@@ -14,19 +14,20 @@ class ApplicationBloc with ChangeNotifier {
   final panelController = PanelController();
   final _mapController = Completer();
   final Completer<Location> _currentLocation;
-  final Map<String, Circle> _circles = {};
+  final Set<Circle> circles = {};
   final StreamController<Place> _selectedPlace;
 
   Position? currentPosition;
+  Circle? targetCircle;
   bool passenger = true;
   bool showPosition = false;
   bool _showPositionAfterMove = false;
   static const zoom = 16.0;
 
-  get circles => _circles.values.toSet();
-
   get currentLocation =>
       LatLng(currentPosition!.latitude, currentPosition!.longitude);
+
+  LatLng _location(Location l) => LatLng(l.lat, l.lng);
 
   ApplicationBloc(this._selectedPlace, this._currentLocation) {
     _selectedPlace.stream.listen((place) {
@@ -43,15 +44,13 @@ class ApplicationBloc with ChangeNotifier {
   }
 
   void _goToPlace(Place place) async {
-    developer.log(
-        '_goToPlace("${place.name}" ${place.geometry.location.lat} ${place.geometry.location.lng})');
+    final l = _location(place.geometry.location);
+    developer.log('_goToPlace("${place.name}" $l)');
     final controller = await _mapController.future;
-    await controller.animateCamera(CameraUpdate.newCameraPosition(
-        CameraPosition(
-            target: LatLng(
-                place.geometry.location.lat, place.geometry.location.lng),
-            zoom: zoom)));
+    await controller.animateCamera(
+        CameraUpdate.newCameraPosition(CameraPosition(target: l, zoom: zoom * 0.97)));
     showPosition = false;
+    _placeTargetCircle(l);
     notifyListeners();
   }
 
@@ -62,6 +61,14 @@ class ApplicationBloc with ChangeNotifier {
     final controller = await _mapController.future;
     await controller.animateCamera(CameraUpdate.newCameraPosition(
         CameraPosition(target: currentLocation, zoom: zoom)));
+    _clearTarget();
+  }
+
+  void onMapCreated(GoogleMapController controller) {
+    developer.log('onMapCreated()');
+    _mapController.complete(controller);
+    showPosition = true;
+    notifyListeners();
   }
 
   void onMapTap(LatLng point) {
@@ -71,13 +78,28 @@ class ApplicationBloc with ChangeNotifier {
     } else {
       panelController.open();
     }
+    _placeTargetCircle(point);
+    notifyListeners();
   }
 
-  void onMapCreated(GoogleMapController controller) {
-    developer.log('onMapCreated()');
-    _mapController.complete(controller);
-    showPosition = true;
-    notifyListeners();
+  void _placeTargetCircle(LatLng point, {double radius = 250.0}) {
+    targetCircle = Circle(
+        circleId: const CircleId('target'),
+        fillColor: Colors.blue.withOpacity(0.5),
+        strokeWidth: 1,
+        radius: radius,
+        center: point);
+    circles.clear();
+    circles.add(targetCircle!);
+  }
+
+  void _clearTarget({bool notify = true}) {
+    targetCircle = null;
+    circles.clear();
+    if (notify) notifyListeners();
+  }
+
+  void onCameraMoveStarted() {
   }
 
   void onCameraIdle() {

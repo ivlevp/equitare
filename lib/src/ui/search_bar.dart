@@ -77,8 +77,7 @@ class SearchBar extends StatelessWidget {
   }
 
   Widget buildItem(BuildContext context, Place place) {
-    final theme = Theme.of(context);
-    final textTheme = theme.textTheme;
+    final textTheme = Theme.of(context).textTheme;
 
     final searchBloc = Provider.of<SearchBloc>(context, listen: false);
 
@@ -103,9 +102,9 @@ class SearchBar extends StatelessWidget {
                   width: 36,
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 500),
-                    child: searchBloc.suggestions == searchBloc.history
-                        ? const Icon(Icons.history, key: Key('history'))
-                        : const Icon(Icons.place, key: Key('place')),
+                    child: Icon(searchBloc.suggestions == searchBloc.history
+                        ? Icons.history
+                        : Icons.place),
                   ),
                 ),
                 const SizedBox(width: 16),
