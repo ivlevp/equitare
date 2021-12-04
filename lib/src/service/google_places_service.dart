@@ -1,7 +1,7 @@
 import 'dart:convert' as convert;
 import 'dart:developer' as developer;
 
-import 'package:equitare/src/models/google_place_search.dart';
+import 'package:equitare/src/models/google_place.dart';
 import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/place.dart';
 import 'package:equitare/src/service/search_service.dart';
@@ -17,7 +17,7 @@ class GooglePlacesService implements SearchService {
       'input': query,
       'location':
           '${location.lat.toStringAsFixed(4)},${location.lng.toStringAsFixed(4)}',
-      'radius': '1000',
+      'radius': '10000',
       'language': 'ru',
       'components': 'country:ru',
     };
@@ -28,7 +28,7 @@ class GooglePlacesService implements SearchService {
     developer.log(response.body);
     var jsonResults = json['predictions'] as List;
     return jsonResults
-        .map((place) => GooglePlaceSearch.fromAutocomplete(place))
+        .map((place) => GooglePlace.fromAutocomplete(place))
         .toList();
   }
 
@@ -38,7 +38,7 @@ class GooglePlacesService implements SearchService {
       'key': key,
       'place_id': place.id,
       'language': 'ru',
-      'fields': 'name,geometry,place_id,vicinity',
+      'fields': 'name,geometry,place_id,types,vicinity',
     };
     var url = Uri.https(
         'maps.googleapis.com', '/maps/api/place/details/json', queryParameters);
@@ -46,6 +46,6 @@ class GooglePlacesService implements SearchService {
     developer.log(response.body);
     var json = convert.jsonDecode(response.body);
     var jsonResult = json['result'] as Map<String, dynamic>;
-    return GooglePlaceSearch.fromJson(jsonResult);
+    return GooglePlace.fromJson(jsonResult);
   }
 }

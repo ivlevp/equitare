@@ -104,7 +104,7 @@ class SearchBar extends StatelessWidget {
                     duration: const Duration(milliseconds: 500),
                     child: Icon(searchBloc.suggestions == searchBloc.history
                         ? Icons.history
-                        : Icons.place),
+                        : _iconForPlace(place)),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -135,5 +135,41 @@ class SearchBar extends StatelessWidget {
           const Divider(height: 0),
       ],
     );
+  }
+
+  static IconData _iconForPlace(Place place) {
+    switch (place.type) {
+      case PlaceType.bus_station:
+        return Icons.directions_bus_outlined;
+      case PlaceType.light_rail_station:
+        return Icons.tram_outlined;
+      case PlaceType.subway_station:
+        return Icons.directions_subway_outlined;
+      case PlaceType.train_station:
+        return Icons.directions_train_outlined;
+      case PlaceType.transit_station:
+        return Icons.directions_transit_outlined;
+      case PlaceType.airport:
+        return Icons.local_airport_outlined;
+      case PlaceType.local_government_office:
+        return Icons.verified_outlined;
+      case PlaceType.park:
+        return Icons.park_outlined;
+      case PlaceType.establishment:
+        return Icons.business_outlined;
+      case PlaceType.lodging:
+        return Icons.hotel_outlined;
+      case PlaceType.post_office:
+        return Icons.local_post_office_outlined;
+      case PlaceType.zoo:
+        return Icons.pets_outlined;
+      case PlaceType.tourist_attraction:
+        return Icons.attractions_outlined;
+      case PlaceType.point_of_interest:
+        return Icons.photo_camera_outlined;
+      case PlaceType.place:
+      case PlaceType.locality:
+    }
+    return Icons.place_outlined;
   }
 }

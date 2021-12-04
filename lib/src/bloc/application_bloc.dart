@@ -139,7 +139,8 @@ class ApplicationBloc with ChangeNotifier {
         visibleRegion.northeast.longitude,
         visibleRegion.northeast.latitude,
         visibleRegion.southwest.longitude);
-    developer.log('Visible region: $visibleRegion, zoom: $zoom, distance: $distance');
+    developer.log(
+        'Visible region: $visibleRegion, zoom: $zoom, distance: $distance');
 
     _placeTargetCircle(point, radius: distance / 3);
     notifyListeners();
@@ -150,6 +151,7 @@ class ApplicationBloc with ChangeNotifier {
         circleId: const CircleId('target'),
         fillColor: Colors.blue.withOpacity(0.3),
         strokeWidth: 1,
+        strokeColor: Colors.blue,
         radius: radius,
         center: point);
     circles.clear();

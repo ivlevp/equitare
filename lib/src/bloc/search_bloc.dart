@@ -58,7 +58,7 @@ class SearchBloc extends ChangeNotifier {
     SharedPreferences.getInstance().then((prefs) {
       prefs.setString('history', convert.jsonEncode(history));
     });
-    suggestions = history;
+
     notifyListeners();
   }
 

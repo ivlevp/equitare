@@ -34,7 +34,8 @@ class OpenStreetPlacesService implements SearchService {
         id: props['osm_id']?.toString() ?? '',
         name: props['name'] ?? '',
         vicinity: props['district'] ?? props['county'] ?? props['name'] ?? '',
-        geometry: getGeometry());
+        geometry: getGeometry(),
+        type: PlaceType.locality);
   }
 
   @override
