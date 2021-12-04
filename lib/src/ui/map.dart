@@ -19,9 +19,10 @@ class Map extends StatelessWidget {
                 myLocationButtonEnabled: false,
                 zoomControlsEnabled: true,
                 circles: appBloc.circles,
+                polylines: appBloc.polygons,
                 initialCameraPosition: CameraPosition(
-                  target: appBloc.currentLocation,
-                  zoom: ApplicationBloc.zoom,
+                  target: appBloc.currentLatLng,
+                  zoom: ApplicationBloc.zoomHome,
                 ),
               ),
               if (appBloc.showPosition)

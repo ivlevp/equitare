@@ -3,6 +3,7 @@ import 'dart:convert' as convert;
 import 'package:equitare/src/models/geometry.dart';
 import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/place.dart';
+import 'package:equitare/src/models/viewport.dart';
 import 'package:equitare/src/service/search_service.dart';
 import 'package:http/http.dart' as http;
 
@@ -25,7 +26,8 @@ class OpenStreetPlacesService implements SearchService {
       final coordinates = geometry['coordinates'];
       if (coordinates == null) return Geometry.empty();
       return Geometry(
-          location: Location(lng: coordinates[0], lat: coordinates[1]));
+          location: Location(lng: coordinates[0], lat: coordinates[1]),
+          viewport: Viewport.empty());
     }
 
     return Place(

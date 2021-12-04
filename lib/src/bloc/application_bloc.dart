@@ -3,6 +3,7 @@ import 'dart:developer' as developer;
 
 import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/place.dart';
+import 'package:equitare/src/service/geo_math.dart';
 import 'package:equitare/src/service/geolocator_service.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
@@ -15,6 +16,7 @@ class ApplicationBloc with ChangeNotifier {
   final _mapController = Completer();
   final Completer<Location> _currentLocation;
   final Set<Circle> circles = {};
+  final Set<Polyline> polygons = {};
   final StreamController<Place> _selectedPlace;
 
   Position? currentPosition;
@@ -22,12 +24,10 @@ class ApplicationBloc with ChangeNotifier {
   bool passenger = true;
   bool showPosition = false;
   bool _showPositionAfterMove = false;
-  static const zoom = 16.0;
+  static const zoomHome = 16.0;
 
-  get currentLocation =>
+  get currentLatLng =>
       LatLng(currentPosition!.latitude, currentPosition!.longitude);
-
-  LatLng _location(Location l) => LatLng(l.lat, l.lng);
 
   ApplicationBloc(this._selectedPlace, this._currentLocation) {
     _selectedPlace.stream.listen((place) {
@@ -43,14 +43,64 @@ class ApplicationBloc with ChangeNotifier {
     notifyListeners();
   }
 
+/*
+  void _showViewportRectanglesDebug(Place place) {
+    LatLngBounds _latLngBounds(equitare.Viewport viewport) => LatLngBounds(
+      southwest: _latLng(viewport.southwest),
+      northeast: _latLng(viewport.northeast));
+
+
+    polygons.clear();
+    var b = _latLngBounds(place.geometry.viewport);
+
+    {
+      Polyline p =
+          Polyline(polylineId: const PolylineId('asd'), width: 3, points: [
+        LatLng(b.southwest.latitude, b.southwest.longitude),
+        LatLng(b.southwest.latitude, b.northeast.longitude),
+        LatLng(b.northeast.latitude, b.northeast.longitude),
+        LatLng(b.northeast.latitude, b.southwest.longitude),
+        LatLng(b.southwest.latitude, b.southwest.longitude),
+      ]);
+      polygons.add(p);
+    }
+    {
+      final placeSize = _placeWidth(place.geometry.viewport);
+      b = GeoMath.bounds(_latLng(place.geometry.location), placeSize / 2.0);
+      Polyline p = Polyline(
+          polylineId: const PolylineId('asd2'),
+          width: 3,
+          color: Colors.purple,
+          points: [
+            LatLng(b.southwest.latitude, b.southwest.longitude),
+            LatLng(b.southwest.latitude, b.northeast.longitude),
+            LatLng(b.northeast.latitude, b.northeast.longitude),
+            LatLng(b.northeast.latitude, b.southwest.longitude),
+            LatLng(b.southwest.latitude, b.southwest.longitude),
+          ]);
+      polygons.add(p);
+    }
+  }
+*/
   void _goToPlace(Place place) async {
-    final l = _location(place.geometry.location);
-    developer.log('_goToPlace("${place.name}" $l)');
-    final controller = await _mapController.future;
-    await controller.animateCamera(CameraUpdate.newCameraPosition(
-        CameraPosition(target: l, zoom: zoom * 0.97)));
+    final curLoc = await _currentLocation.future;
+    final targetLatLng = GeoMath.latLng(place.geometry.location);
+    final distance = GeoMath.distance(
+        curLoc.lat, curLoc.lng, targetLatLng.latitude, targetLatLng.longitude);
+    developer
+        .log('_goToPlace("${place.name}" $targetLatLng distance=$distance)');
+    developer.log('viewport=${place.geometry.viewport.toJson()}');
+
+    var placeWidth = GeoMath.viewportWidth(place.geometry.viewport);
+    if (placeWidth < 750.0) placeWidth = 750.0;
+
+    final bound = GeoMath.bounds(targetLatLng, placeWidth / 2.0);
+    final mapController = await _mapController.future;
+    await mapController.animateCamera(CameraUpdate.newLatLngBounds(bound, 0.0));
+
     showPosition = false;
-    _placeTargetCircle(l);
+    _placeTargetCircle(targetLatLng, radius: placeWidth / 3.0);
+
     notifyListeners();
   }
 
@@ -60,8 +110,9 @@ class ApplicationBloc with ChangeNotifier {
     _showPositionAfterMove = true;
     final controller = await _mapController.future;
     await controller.animateCamera(CameraUpdate.newCameraPosition(
-        CameraPosition(target: currentLocation, zoom: zoom)));
+        CameraPosition(target: currentLatLng, zoom: zoomHome)));
     _clearTarget();
+    notifyListeners();
   }
 
   void onMapCreated(GoogleMapController controller) {
@@ -71,21 +122,33 @@ class ApplicationBloc with ChangeNotifier {
     notifyListeners();
   }
 
-  void onMapTap(LatLng point) {
+  void onMapTap(LatLng point) async {
     developer.log('onMapTap()');
+/*
     if (panelController.isPanelOpen) {
       panelController.close();
     } else {
       panelController.open();
     }
-    _placeTargetCircle(point);
+*/
+    final GoogleMapController controller = await _mapController.future;
+    final visibleRegion = await controller.getVisibleRegion();
+    final zoom = await controller.getZoomLevel();
+    final distance = GeoMath.distance(
+        visibleRegion.northeast.latitude,
+        visibleRegion.northeast.longitude,
+        visibleRegion.northeast.latitude,
+        visibleRegion.southwest.longitude);
+    developer.log('Visible region: $visibleRegion, zoom: $zoom, distance: $distance');
+
+    _placeTargetCircle(point, radius: distance / 3);
     notifyListeners();
   }
 
-  void _placeTargetCircle(LatLng point, {double radius = 250.0}) {
+  void _placeTargetCircle(LatLng point, {double radius = 275.0}) async {
     targetCircle = Circle(
         circleId: const CircleId('target'),
-        fillColor: Colors.blue.withOpacity(0.5),
+        fillColor: Colors.blue.withOpacity(0.3),
         strokeWidth: 1,
         radius: radius,
         center: point);
@@ -93,10 +156,9 @@ class ApplicationBloc with ChangeNotifier {
     circles.add(targetCircle!);
   }
 
-  void _clearTarget({bool notify = true}) {
+  void _clearTarget() {
     targetCircle = null;
     circles.clear();
-    if (notify) notifyListeners();
   }
 
   void onCameraMoveStarted() {}
