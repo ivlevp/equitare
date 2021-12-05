@@ -113,11 +113,13 @@ class SearchBar extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        place.name,
-                        style: textTheme.subtitle1,
-                      ),
-                      const SizedBox(height: 2),
+                      if (place.name.isNotEmpty) ...[
+                        Text(
+                          place.name,
+                          style: textTheme.subtitle1,
+                        ),
+                        const SizedBox(height: 2)
+                      ],
                       Text(
                         place.level2Address,
                         style: textTheme.bodyText2!

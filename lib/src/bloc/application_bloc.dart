@@ -98,7 +98,7 @@ class ApplicationBloc with ChangeNotifier {
     final mapController = await _mapController.future;
     await mapController.animateCamera(CameraUpdate.newLatLngBounds(bound, 0.0));
 
-    showPosition = false;
+    _showPositionAfterMove = showPosition = false;
     _placeTargetCircle(targetLatLng, radius: placeWidth / 3.0);
 
     notifyListeners();
@@ -165,12 +165,26 @@ class ApplicationBloc with ChangeNotifier {
 
   void onCameraMoveStarted() {}
 
-  void onCameraIdle() {
+  void onCameraIdle() async {
     developer.log('onCameraIdle()');
-    if (!_showPositionAfterMove) return;
+    if (_showPositionAfterMove) {
+      _showPositionAfterMove = false;
+      showPosition = true;
+      notifyListeners();
+      return;
+    }
+    if (targetCircle == null) return;
 
-    _showPositionAfterMove = false;
-    showPosition = true;
+    final GoogleMapController controller = await _mapController.future;
+    final visibleRegion = await controller.getVisibleRegion();
+    final distance = GeoMath.distance(
+        visibleRegion.northeast.latitude,
+        visibleRegion.northeast.longitude,
+        visibleRegion.northeast.latitude,
+        visibleRegion.southwest.longitude);
+
+    final center = LatLng((visibleRegion.northeast.latitude + visibleRegion.southwest.latitude) / 2.0, (visibleRegion.northeast.longitude + visibleRegion.southwest.longitude) / 2.0);
+    _placeTargetCircle(center, radius: distance / 3);
     notifyListeners();
   }
 }
