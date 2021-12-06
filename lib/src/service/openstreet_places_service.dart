@@ -15,7 +15,8 @@ class OpenStreetPlacesService implements SearchService {
     var response = await http.get(Uri.parse(url));
     var json = convert.jsonDecode(response.body);
     var jsonResults = json['features'] as List;
-    return jsonResults.map((place) => fromJson(place)).toList();
+    // ignore: unnecessary_lambdas
+    return jsonResults.map((dynamic place) => fromJson(place)).toList();
   }
 
   Place fromJson(Map<String, dynamic> map) {

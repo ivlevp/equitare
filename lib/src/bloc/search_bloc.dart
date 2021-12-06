@@ -10,23 +10,9 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SearchBloc extends ChangeNotifier {
-  final _searchService = GooglePlacesService(); /*OpenStreetPlacesService();*/
-  final StreamSink<Place> _selectedPlace;
-  final Stream<Location> _currentLocation;
-
-  bool isLoading = false;
-  Location currentLocation = Location(lat: 0, lng: 0);
-
-  List<Place> suggestions = [];
-  List<Place> history = [];
-
-  static const _where = 'Куда?';
-  String hint = _where;
-  String _query = '';
-
   SearchBloc(this._selectedPlace, this._currentLocation) {
     _currentLocation.listen((location) {
-      developer.log("New location: $location");
+      developer.log('New location: $location');
       if (currentLocation.isEmpty != location.isEmpty) {
         currentLocation = location;
         notifyListeners();
@@ -45,6 +31,20 @@ class SearchBloc extends ChangeNotifier {
     });
   }
 
+  final _searchService = GooglePlacesService(); /*OpenStreetPlacesService();*/
+  final StreamSink<Place> _selectedPlace;
+  final Stream<Location> _currentLocation;
+
+  bool isLoading = false;
+  Location currentLocation = Location(lat: 0, lng: 0);
+
+  List<Place> suggestions = [];
+  List<Place> history = [];
+
+  static const _where = 'Куда?';
+  String hint = _where;
+  String _query = '';
+
   void onQueryChanged(String query) async {
     if (query == _query || query.trim().isEmpty) return;
 
@@ -52,8 +52,12 @@ class SearchBloc extends ChangeNotifier {
     isLoading = true;
     notifyListeners();
 
-    suggestions = await _searchService.getAutocomplete(
-        query, currentLocation);
+    try {
+      suggestions =
+          await _searchService.getAutocomplete(query, currentLocation);
+    } on Exception catch (e) {
+      developer.log('Failed to request autocomplete query $e');
+    }
 
     isLoading = false;
     notifyListeners();

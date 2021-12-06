@@ -6,6 +6,7 @@ void main() {
   CatcherOptions debugOptions = CatcherOptions(
     DialogReportMode(),
     [
+      ConsoleHandler(),
       EmailManualHandler(
         ['equitare@fire.fundersclub.com'],
         enableStackTrace: false,
@@ -14,8 +15,8 @@ void main() {
         enableApplicationParameters: false,
         printLogs: false,
         sendHtml: true,
-        emailTitle: "From Catcher",
-        emailHeader: "Описание бага",
+        emailTitle: 'From Catcher',
+        emailHeader: 'Описание бага',
       )
     ],
     screenshotsPath: '/data/user/0/com.ivlev.equitare/cache',

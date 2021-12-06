@@ -7,32 +7,30 @@ class Map extends StatelessWidget {
   const Map({Key? key}) : super(key: key);
 
   @override
-  Widget build(BuildContext context) {
-    return Consumer<ApplicationBloc>(
-        builder: (_, appBloc, __) => Stack(children: [
-              GoogleMap(
-                onMapCreated: appBloc.onMapCreated,
-                onCameraIdle: appBloc.onCameraIdle,
-                onCameraMoveStarted: appBloc.onCameraMoveStarted,
-                onTap: appBloc.onMapTap,
-                myLocationEnabled: true,
-                myLocationButtonEnabled: false,
-                zoomControlsEnabled: true,
-                circles: appBloc.circles,
-                polylines: appBloc.polygons,
-                initialCameraPosition: CameraPosition(
-                  target: appBloc.currentLatLng,
-                  zoom: ApplicationBloc.zoomHome,
-                ),
+  Widget build(BuildContext context) => Consumer<ApplicationBloc>(
+      builder: (_, appBloc, __) => Stack(children: [
+            GoogleMap(
+              onMapCreated: appBloc.onMapCreated,
+              onCameraIdle: appBloc.onCameraIdle,
+              onCameraMoveStarted: appBloc.onCameraMoveStarted,
+              onTap: appBloc.onMapTap,
+              myLocationEnabled: true,
+              myLocationButtonEnabled: false,
+              zoomControlsEnabled: true,
+              circles: appBloc.circles,
+              polylines: appBloc.polygons,
+              initialCameraPosition: CameraPosition(
+                target: appBloc.currentLatLng,
+                zoom: ApplicationBloc.zoomHome,
               ),
-              if (appBloc.showPosition)
-                FractionallySizedBox(
-                    heightFactor: 0.5,
-                    alignment: Alignment.topCenter,
-                    child: Container(
-                        alignment: Alignment.bottomCenter,
-                        child: const Icon(Icons.person_pin_circle_outlined,
-                            color: Colors.purple, size: 50)))
-            ]));
-  }
+            ),
+            if (appBloc.showPosition)
+              FractionallySizedBox(
+                  heightFactor: 0.5,
+                  alignment: Alignment.topCenter,
+                  child: Container(
+                      alignment: Alignment.bottomCenter,
+                      child: const Icon(Icons.person_pin_circle_outlined,
+                          color: Colors.purple, size: 50)))
+          ]));
 }

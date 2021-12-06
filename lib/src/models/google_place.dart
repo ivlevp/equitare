@@ -16,23 +16,21 @@ class GooglePlace extends Place {
             geometry: geometry,
             type: type);
 
-  factory GooglePlace.fromAutocomplete(Map<String, dynamic> json) {
-    return GooglePlace(
-        geometry: Geometry.empty(),
-        id: json['place_id'],
-        vicinity: json['description'],
-        name: '',
-        type: placeType(json['types']));
-  }
+  factory GooglePlace.fromJson(Map<String, dynamic> json) => GooglePlace(
+      geometry: Geometry.fromJson(json['geometry']),
+      id: json['place_id'],
+      vicinity: json['vicinity'],
+      name: json['name'],
+      type: placeType(json['types']));
 
-  factory GooglePlace.fromJson(Map<String, dynamic> json) {
-    return GooglePlace(
-        geometry: Geometry.fromJson(json['geometry']),
-        id: json['place_id'],
-        vicinity: json['vicinity'],
-        name: json['name'],
-        type: placeType(json['types']));
-  }
+  static GooglePlace fromAutocomplete(Map<String, dynamic> json) =>
+      GooglePlace(
+          geometry: Geometry.empty(),
+          id: json['place_id'],
+          vicinity: json['description'],
+          name: '',
+          type: placeType(json['types']));
+
 
   static PlaceType placeType(dynamic types) {
     var type = PlaceType.place;

@@ -10,6 +10,16 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:sliding_up_panel/sliding_up_panel.dart';
 
 class ApplicationBloc with ChangeNotifier {
+  ApplicationBloc(this._selectedPlace, this.currentLocation) {
+    _selectedPlace.stream.listen(_goToPlace);
+
+    currentLocation.stream.listen((location) {
+      currentLocationValue = location;
+    });
+
+    _setCurrentPosition();
+  }
+
   final _geolocatorService = GeolocatorService();
   final panelController = PanelController();
   final StreamController<Location> currentLocation;
@@ -29,22 +39,10 @@ class ApplicationBloc with ChangeNotifier {
       ? const LatLng(0, 0)
       : GeoMath.latLng(currentLocationValue!);
 
-  ApplicationBloc(this._selectedPlace, this.currentLocation) {
-    _selectedPlace.stream.listen((place) {
-      _goToPlace(place);
-    });
-
-    currentLocation.stream.listen((location) {
-      currentLocationValue = location;
-    });
-
-    _setCurrentPosition();
-  }
-
   void _setCurrentPosition() async {
     try {
       currentLocation.sink.add(await _geolocatorService.getCurrentLocation());
-    } catch (_) {
+    } on Exception catch (_) {
       currentLocation.sink.add(Location.empty());
     }
     _geolocatorService.subscribeLocationChange(currentLocation.sink);

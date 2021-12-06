@@ -22,8 +22,35 @@ linter:
   # `// ignore_for_file: name_of_lint` syntax on the line or in the file
   # producing the lint.
   rules:
-    # avoid_print: false  # Uncomment to disable the `avoid_print` rule
-    # prefer_single_quotes: true  # Uncomment to enable the `prefer_single_quotes` rule
+    avoid_print: true  # Uncomment to disable the `avoid_print` rule
+    prefer_single_quotes: true  # Uncomment to enable the `prefer_single_quotes` rule
+    sort_constructors_first: true
+    directives_ordering: true
+    avoid_relative_lib_imports: true
+    implementation_imports: true
+    avoid_init_to_null: true
+    prefer_adjacent_string_concatenation: true
+    prefer_interpolation_to_compose_strings: true
+    unnecessary_brace_in_string_interps: true
+    prefer_collection_literals: true
+    prefer_is_empty: true
+    prefer_is_not_empty: true
+    avoid_function_literals_in_foreach_calls: true
+    prefer_iterable_wheretype: true
+    prefer_function_declarations_over_variables: true
+    unnecessary_lambdas: true
+    prefer_equal_for_default_values: true
+    unnecessary_getters_setters: true
+    prefer_expression_function_bodies: true
+    unnecessary_this: true
+    prefer_initializing_formals: true
+    empty_constructor_bodies: true
+    unnecessary_new: true
+    unnecessary_const: true
+    avoid_catches_without_on_clauses: true
+    avoid_catching_errors: true
+    use_rethrow_when_possible: true
+    #lines_longer_than_80_chars: true
 
 # Additional information about this file can be found at
 # https://dart.dev/guides/language/analysis-options

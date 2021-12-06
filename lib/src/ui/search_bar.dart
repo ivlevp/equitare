@@ -7,13 +7,12 @@ import 'package:material_floating_search_bar/material_floating_search_bar.dart';
 import 'package:provider/provider.dart';
 
 class SearchBar extends StatelessWidget {
-  final VoidCallback onGoHome;
-
   const SearchBar({Key? key, required this.onGoHome}) : super(key: key);
 
+  final VoidCallback onGoHome;
+
   @override
-  Widget build(BuildContext context) {
-    return Consumer<SearchBloc>(
+  Widget build(BuildContext context) => Consumer<SearchBloc>(
         builder: (_, searchBloc, __) => FloatingSearchBar(
               hint: searchBloc.hint,
               automaticallyImplyBackButton: false,
@@ -44,10 +43,8 @@ class SearchBar extends StatelessWidget {
               transition: SlideFadeFloatingSearchBarTransition(spacing: 16),
               builder: (_, __) => buildExpandableBody(searchBloc),
             ));
-  }
 
-  Widget buildExpandableBody(SearchBloc model) {
-    return Container(
+  Widget buildExpandableBody(SearchBloc model) => Container(
       padding: const EdgeInsets.symmetric(vertical: 16),
       child: Material(
         color: Colors.white,
@@ -58,23 +55,18 @@ class SearchBar extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           items: model.suggestions,
           insertDuration: const Duration(milliseconds: 700),
-          itemBuilder: (context, animation, item, i) {
-            return SizeFadeTransition(
+          itemBuilder: (context, animation, item, i) => SizeFadeTransition(
               animation: animation,
               child: buildItem(context, item),
-            );
-          },
-          updateItemBuilder: (context, animation, item) {
-            return FadeTransition(
+            ),
+          updateItemBuilder: (context, animation, item) => FadeTransition(
               opacity: animation,
               child: buildItem(context, item),
-            );
-          },
+            ),
           areItemsTheSame: (a, b) => a == b,
         ),
       ),
     );
-  }
 
   Widget buildItem(BuildContext context, Place place) {
     final textTheme = Theme.of(context).textTheme;

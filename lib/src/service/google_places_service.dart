@@ -27,9 +27,8 @@ class GooglePlacesService implements SearchService {
     var json = convert.jsonDecode(response.body);
     developer.log(response.body);
     var jsonResults = json['predictions'] as List;
-    return jsonResults
-        .map((place) => GooglePlace.fromAutocomplete(place))
-        .toList();
+    // ignore: unnecessary_lambdas
+    return jsonResults.map((e) => GooglePlace.fromAutocomplete(e)).toList();
   }
 
   @override

@@ -14,25 +14,25 @@ class App extends StatelessWidget {
   App({Key? key}) : super(key: key);
 
   final StreamController<Place> selectedPlace = StreamController<Place>();
-  final StreamController<Location> currentLocation = StreamController<Location>.broadcast();
+  final StreamController<Location> currentLocation =
+      StreamController<Location>.broadcast();
 
   @override
-  Widget build(BuildContext context) {
-    return MultiProvider(
-        providers: [
-          ChangeNotifierProvider(
-              create: (_) => ApplicationBloc(selectedPlace, currentLocation)),
-          ChangeNotifierProvider(
-              create: (_) => SearchBloc(selectedPlace, currentLocation.stream)),
-        ],
-        child: MaterialApp(
-          title: 'Equitare',
-          navigatorKey: Catcher.navigatorKey,
-          theme: ThemeData(
-            primarySwatch: Colors.blue,
-          ),
-          home: CatcherScreenshot(
-              catcher: Catcher.getInstance(), child: const HomeScreen()),
-        ));
-  }
+  Widget build(BuildContext context) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider(
+                create: (_) => ApplicationBloc(selectedPlace, currentLocation)),
+            ChangeNotifierProvider(
+                create: (_) =>
+                    SearchBloc(selectedPlace, currentLocation.stream)),
+          ],
+          child: MaterialApp(
+            title: 'Equitare',
+            navigatorKey: Catcher.navigatorKey,
+            theme: ThemeData(
+              primarySwatch: Colors.blue,
+            ),
+            home: CatcherScreenshot(
+                catcher: Catcher.getInstance(), child: const HomeScreen()),
+          ));
 }

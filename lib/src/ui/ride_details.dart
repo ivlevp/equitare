@@ -4,19 +4,9 @@ class RideDetails extends StatelessWidget {
   const RideDetails({Key? key}) : super(key: key);
 
   @override
-  Widget build(BuildContext context) {
-    /*
-    final DateTime start = DateTime.now();
-    var _rideTime = RangeValues(
-      start.hour * 60.0 + start.minute,
-      start.hour * 60.0 + start.minute + 15,
-    );
-    var _rideMinTime = _rideTime.start.round();
-*/
-    return const Center(
-      child: Text("This is the SlidingUpPanel when open"),
-    );
-  }
+  Widget build(BuildContext context) => const Center(
+        child: Text('This is the SlidingUpPanel when open'),
+      );
 }
 
 /*

@@ -40,7 +40,8 @@ class GeolocatorService {
 
         var data = await location.getLocation();
         stream.add(Location(lat: data.latitude!, lng: data.longitude!));
-      } catch (e) {
+      }
+      on Exception catch (e) {
         developer.log('Geolocator error $e');
         stream.add(Location.empty());
       }
