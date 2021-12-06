@@ -7,6 +7,7 @@ import 'package:equitare/src/models/place.dart';
 import 'package:equitare/src/service/google_places_service.dart';
 //import 'package:equitare/src/service/openstreet_places_service.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SearchBloc extends ChangeNotifier {
@@ -57,6 +58,9 @@ class SearchBloc extends ChangeNotifier {
           await _searchService.getAutocomplete(query, currentLocation);
     } on Exception catch (e) {
       developer.log('Failed to request autocomplete query $e');
+      Get.snackbar('Ошибка', 'Невозможно обработать запрос.',
+          icon: const Icon(Icons.error_outline, color: Colors.redAccent),
+          snackPosition: SnackPosition.BOTTOM);
     }
 
     isLoading = false;

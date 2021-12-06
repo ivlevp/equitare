@@ -44,6 +44,7 @@ dependencies:
   shared_preferences: ^2.0.9
   location: ^4.3.0
   catcher: ^0.6.9
+  get: ^4.5.1
 
 dev_dependencies:
   flutter_test:

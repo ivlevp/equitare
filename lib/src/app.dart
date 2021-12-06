@@ -4,6 +4,7 @@ import 'package:catcher/catcher.dart';
 import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/place.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
 import 'bloc/application_bloc.dart';
@@ -26,7 +27,7 @@ class App extends StatelessWidget {
                 create: (_) =>
                     SearchBloc(selectedPlace, currentLocation.stream)),
           ],
-          child: MaterialApp(
+          child: GetMaterialApp(
             title: 'Equitare',
             navigatorKey: Catcher.navigatorKey,
             theme: ThemeData(
