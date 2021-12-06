@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert' as convert;
+import 'dart:developer' as developer;
 
 import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/place.dart';
@@ -10,10 +11,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class SearchBloc extends ChangeNotifier {
   final _searchService = GooglePlacesService(); /*OpenStreetPlacesService();*/
-  final StreamController<Place> _selectedPlace;
-  final Completer<Location> _currentLocation;
+  final StreamSink<Place> _selectedPlace;
+  final Stream<Location> _currentLocation;
 
   bool isLoading = false;
+  Location currentLocation = Location(lat: 0, lng: 0);
 
   List<Place> suggestions = [];
   List<Place> history = [];
@@ -23,6 +25,16 @@ class SearchBloc extends ChangeNotifier {
   String _query = '';
 
   SearchBloc(this._selectedPlace, this._currentLocation) {
+    _currentLocation.listen((location) {
+      developer.log("New location: $location");
+      if (currentLocation.isEmpty != location.isEmpty) {
+        currentLocation = location;
+        notifyListeners();
+        return;
+      }
+      currentLocation = location;
+    });
+
     SharedPreferences.getInstance().then((prefs) {
       var h = prefs.getString('history');
       if (h == null) return;
@@ -41,7 +53,7 @@ class SearchBloc extends ChangeNotifier {
     notifyListeners();
 
     suggestions = await _searchService.getAutocomplete(
-        query, await _currentLocation.future);
+        query, currentLocation);
 
     isLoading = false;
     notifyListeners();
@@ -50,7 +62,7 @@ class SearchBloc extends ChangeNotifier {
   setSelectedPlace(Place place) async {
     var p = await _searchService.getPlace(place);
     hint = p.name;
-    _selectedPlace.sink.add(p);
+    _selectedPlace.add(p);
     history.removeWhere((element) => element.id == p.id);
     history.insert(0, p);
     if (history.length > 5) history.removeLast();

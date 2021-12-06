@@ -1,25 +1,49 @@
-import 'package:geolocator/geolocator.dart';
+import 'dart:async';
+import 'dart:developer' as developer;
+
+import 'package:equitare/src/models/location.dart';
+import 'package:location/location.dart' as service;
 
 class GeolocatorService {
-  Future<Position> getCurrentLocation() async {
-    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      return Future.error('Location services are disabled.');
-    }
+  final service.Location location = service.Location();
+  Timer? _checkServiceStatus;
 
-    var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied) {
-        return Future.error('Location permissions are denied');
+  Future<Location> getCurrentLocation() async {
+    var serviceEnabled = await location.serviceEnabled();
+    if (!serviceEnabled) {
+      serviceEnabled = await location.requestService();
+      if (!serviceEnabled) {
+        return Future.error('Location services are disabled.');
       }
     }
 
-    if (permission == LocationPermission.deniedForever) {
-      return Future.error(
-          'Location permissions are permanently denied, we cannot request permissions.');
+    var permissionGranted = await location.hasPermission();
+    if (permissionGranted == service.PermissionStatus.denied) {
+      permissionGranted = await location.requestPermission();
+      if (permissionGranted != service.PermissionStatus.granted) {
+        return Future.error(
+            'Location permissions are permanently denied, we cannot request permissions.');
+      }
     }
 
-    return await Geolocator.getCurrentPosition();
+    final service.LocationData ld = await location.getLocation();
+
+    return Location(lat: ld.latitude!, lng: ld.longitude!);
+  }
+
+  void subscribeLocationChange(StreamSink<Location> stream) {
+    _checkServiceStatus ??=
+        Timer.periodic(const Duration(seconds: 10), (timer) async {
+      try {
+        var serviceEnabled = await location.serviceEnabled();
+        if (!serviceEnabled) throw const FormatException('Location service disabled');
+
+        var data = await location.getLocation();
+        stream.add(Location(lat: data.latitude!, lng: data.longitude!));
+      } catch (e) {
+        developer.log('Geolocator error $e');
+        stream.add(Location.empty());
+      }
+    });
   }
 }

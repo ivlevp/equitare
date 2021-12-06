@@ -6,40 +6,49 @@ import 'package:equitare/src/models/place.dart';
 import 'package:equitare/src/service/geo_math.dart';
 import 'package:equitare/src/service/geolocator_service.dart';
 import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:sliding_up_panel/sliding_up_panel.dart';
 
 class ApplicationBloc with ChangeNotifier {
   final _geolocatorService = GeolocatorService();
   final panelController = PanelController();
+  final StreamController<Location> currentLocation;
   final _mapController = Completer();
-  final Completer<Location> _currentLocation;
   final Set<Circle> circles = {};
   final Set<Polyline> polygons = {};
   final StreamController<Place> _selectedPlace;
 
-  Position? currentPosition;
+  Location? currentLocationValue;
   Circle? targetCircle;
   bool passenger = true;
   bool showPosition = false;
   bool _showPositionAfterMove = false;
   static const zoomHome = 16.0;
 
-  get currentLatLng =>
-      LatLng(currentPosition!.latitude, currentPosition!.longitude);
+  get currentLatLng => currentLocationValue!.isEmpty
+      ? const LatLng(0, 0)
+      : GeoMath.latLng(currentLocationValue!);
 
-  ApplicationBloc(this._selectedPlace, this._currentLocation) {
+  ApplicationBloc(this._selectedPlace, this.currentLocation) {
     _selectedPlace.stream.listen((place) {
       _goToPlace(place);
     });
+
+    currentLocation.stream.listen((location) {
+      currentLocationValue = location;
+    });
+
     _setCurrentPosition();
   }
 
   void _setCurrentPosition() async {
-    currentPosition = await _geolocatorService.getCurrentLocation();
-    _currentLocation.complete(Location(
-        lat: currentPosition!.latitude, lng: currentPosition!.longitude));
+    try {
+      currentLocation.sink.add(await _geolocatorService.getCurrentLocation());
+    } catch (_) {
+      currentLocation.sink.add(Location.empty());
+    }
+    _geolocatorService.subscribeLocationChange(currentLocation.sink);
+
     notifyListeners();
   }
 
@@ -83,10 +92,12 @@ class ApplicationBloc with ChangeNotifier {
   }
 */
   void _goToPlace(Place place) async {
-    final curLoc = await _currentLocation.future;
     final targetLatLng = GeoMath.latLng(place.geometry.location);
     final distance = GeoMath.distance(
-        curLoc.lat, curLoc.lng, targetLatLng.latitude, targetLatLng.longitude);
+        currentLocationValue!.lat,
+        currentLocationValue!.lng,
+        targetLatLng.latitude,
+        targetLatLng.longitude);
     developer
         .log('_goToPlace("${place.name}" $targetLatLng distance=$distance)');
     developer.log('viewport=${place.geometry.viewport.toJson()}');
@@ -183,7 +194,12 @@ class ApplicationBloc with ChangeNotifier {
         visibleRegion.northeast.latitude,
         visibleRegion.southwest.longitude);
 
-    final center = LatLng((visibleRegion.northeast.latitude + visibleRegion.southwest.latitude) / 2.0, (visibleRegion.northeast.longitude + visibleRegion.southwest.longitude) / 2.0);
+    final center = LatLng(
+        (visibleRegion.northeast.latitude + visibleRegion.southwest.latitude) /
+            2.0,
+        (visibleRegion.northeast.longitude +
+                visibleRegion.southwest.longitude) /
+            2.0);
     _placeTargetCircle(center, radius: distance / 3);
     notifyListeners();
   }

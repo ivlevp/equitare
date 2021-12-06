@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:catcher/catcher.dart';
 import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/place.dart';
 import 'package:flutter/material.dart';
@@ -13,7 +14,7 @@ class App extends StatelessWidget {
   App({Key? key}) : super(key: key);
 
   final StreamController<Place> selectedPlace = StreamController<Place>();
-  final Completer<Location> currentLocation = Completer();
+  final StreamController<Location> currentLocation = StreamController<Location>.broadcast();
 
   @override
   Widget build(BuildContext context) {
@@ -22,14 +23,16 @@ class App extends StatelessWidget {
           ChangeNotifierProvider(
               create: (_) => ApplicationBloc(selectedPlace, currentLocation)),
           ChangeNotifierProvider(
-              create: (_) => SearchBloc(selectedPlace, currentLocation)),
+              create: (_) => SearchBloc(selectedPlace, currentLocation.stream)),
         ],
         child: MaterialApp(
           title: 'Equitare',
+          navigatorKey: Catcher.navigatorKey,
           theme: ThemeData(
             primarySwatch: Colors.blue,
           ),
-          home: const HomeScreen(),
+          home: CatcherScreenshot(
+              catcher: Catcher.getInstance(), child: const HomeScreen()),
         ));
   }
 }

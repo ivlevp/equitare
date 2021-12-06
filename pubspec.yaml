@@ -15,7 +15,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # In iOS, build-name is used as CFBundleShortVersionString while build-number used as CFBundleVersion.
 # Read more about iOS versioning at
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
-version: 1.0.0+5
+version: 1.0.1+6
 
 environment:
   sdk: ">=2.12.0 <3.0.0"
@@ -37,12 +37,13 @@ dependencies:
   google_maps_flutter: ^2.1.1
   provider: ^6.0.1
   flutter_local_notifications: ^9.1.4
-  geolocator: ^8.0.0
   material_floating_search_bar: ^0.3.6
   http: ^0.13.4
   implicitly_animated_reorderable_list: ^0.4.2
   sliding_up_panel: ^2.0.0+1
   shared_preferences: ^2.0.9
+  location: ^4.3.0
+  catcher: ^0.6.9
 
 dev_dependencies:
   flutter_test:

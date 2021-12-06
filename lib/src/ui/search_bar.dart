@@ -13,20 +13,6 @@ class SearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final actions = [
-      FloatingSearchBarAction(
-        child: CircularButton(
-            icon: const Icon(Icons.gps_fixed_rounded),
-            onPressed: () {
-              Provider.of<SearchBloc>(context, listen: false).clear();
-              onGoHome();
-            }),
-      ),
-      FloatingSearchBarAction.searchToClear(
-        showIfClosed: false,
-      ),
-    ];
-
     return Consumer<SearchBloc>(
         builder: (_, searchBloc, __) => FloatingSearchBar(
               hint: searchBloc.hint,
@@ -36,7 +22,21 @@ class SearchBar extends StatelessWidget {
               transitionDuration: const Duration(milliseconds: 800),
               transitionCurve: Curves.easeInOutCubic,
               physics: const BouncingScrollPhysics(),
-              actions: actions,
+              actions: [
+                FloatingSearchBarAction(
+                  child: CircularButton(
+                      icon: searchBloc.currentLocation.isEmpty
+                          ? const Icon(Icons.gps_off_outlined)
+                          : const Icon(Icons.gps_fixed_outlined),
+                      onPressed: () {
+                        searchBloc.clear();
+                        onGoHome();
+                      }),
+                ),
+                FloatingSearchBarAction.searchToClear(
+                  showIfClosed: false,
+                ),
+              ],
               progress: searchBloc.isLoading,
               debounceDelay: const Duration(milliseconds: 500),
               onQueryChanged: searchBloc.onQueryChanged,

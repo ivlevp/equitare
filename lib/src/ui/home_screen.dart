@@ -25,7 +25,7 @@ class HomeScreen extends StatelessWidget {
                   width: 200,
                 ),
               ),
-              body: (appBloc.currentPosition == null)
+              body: (appBloc.currentLocationValue == null)
                   ? const Center(
                       child: CircularProgressIndicator(),
                     )
