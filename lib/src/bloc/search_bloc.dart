@@ -68,6 +68,7 @@ class SearchBloc extends ChangeNotifier {
   }
 
   setSelectedPlace(Place place) async {
+    try {
     var p = await _searchService.getPlace(place);
     hint = p.name;
     _selectedPlace.add(p);
@@ -78,6 +79,12 @@ class SearchBloc extends ChangeNotifier {
     SharedPreferences.getInstance().then((prefs) {
       prefs.setString('history', convert.jsonEncode(history));
     });
+    } on Exception catch (e) {
+      developer.log('Failed to request autocomplete query $e');
+      Get.snackbar('Error'.tr, 'Failed to process request.'.tr,
+          icon: const Icon(Icons.error_outline, color: Colors.redAccent),
+          snackPosition: SnackPosition.BOTTOM);
+    }
 
     notifyListeners();
   }
