@@ -1,24 +1,12 @@
 import 'package:catcher/catcher.dart';
+import 'package:flutter/material.dart';
 
 import 'src/app.dart';
 
 void main() {
   CatcherOptions debugOptions = CatcherOptions(
     DialogReportMode(),
-    [
-      ConsoleHandler(handleWhenRejected: true),
-      EmailManualHandler(
-        ['equitare@fire.fundersclub.com'],
-        enableStackTrace: true,
-        enableCustomParameters: false,
-        enableDeviceParameters: false,
-        enableApplicationParameters: false,
-        printLogs: false,
-        sendHtml: true,
-        emailTitle: 'From Catcher',
-        emailHeader: 'Описание бага: все сломалось!',
-      )
-    ],
+    [ConsoleHandler(handleWhenRejected: true), GithubEmailHandler()],
     localizationOptions: [
       LocalizationOptions.buildDefaultRussianOptions(),
     ],
@@ -29,4 +17,36 @@ void main() {
       rootWidget: App(),
       debugConfig: debugOptions,
       releaseConfig: debugOptions);
+}
+
+class GithubEmailHandler extends EmailManualHandler {
+  GithubEmailHandler()
+      : super(
+          ['equitare@fire.fundersclub.com'],
+          sendHtml: true,
+          printLogs: false,
+          emailTitle: 'From Catcher',
+          emailHeader: 'Описание бага: все сломалось!',
+          enableDeviceParameters: false,
+          enableApplicationParameters: false,
+          enableStackTrace: true,
+          enableCustomParameters: false,
+        );
+
+  @override
+  Future<bool> handle(Report report, BuildContext? context) async {
+    // Need escape special characters for GitHub, e.g. #1 is a reference to issue #1
+    final stackTrace = report.stackTrace.toString().replaceAll('#', '=');
+    var _report = Report(
+        report.error,
+        stackTrace,
+        report.dateTime,
+        report.deviceParameters,
+        report.applicationParameters,
+        report.customParameters,
+        report.errorDetails,
+        report.platformType,
+        report.screenshot);
+    return super.handle(_report, context);
+  }
 }
