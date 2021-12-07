@@ -8,6 +8,8 @@ class EqTranslations extends Translations {
           'Error': 'Ошибка',
           'Failed to process request.': 'Невозможно обработать запрос.',
           'Where to?': 'Куда?',
+          'Your search did not match any place.':
+              'По данному запросу ничего не найдено.',
         },
       };
 }

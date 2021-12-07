@@ -63,22 +63,28 @@ class SearchBloc extends ChangeNotifier {
           snackPosition: SnackPosition.BOTTOM);
     }
 
+    if (suggestions.isEmpty) {
+      Get.snackbar(query, 'Your search did not match any place.'.tr,
+          icon: const Icon(Icons.info_outline, color: Colors.yellowAccent),
+          snackPosition: SnackPosition.BOTTOM);
+    }
+
     isLoading = false;
     notifyListeners();
   }
 
   setSelectedPlace(Place place) async {
     try {
-    var p = await _searchService.getPlace(place);
-    hint = p.name;
-    _selectedPlace.add(p);
-    history.removeWhere((element) => element.id == p.id);
-    history.insert(0, p);
-    if (history.length > 5) history.removeLast();
+      var p = await _searchService.getPlace(place);
+      hint = p.name;
+      _selectedPlace.add(p);
+      history.removeWhere((element) => element.id == p.id);
+      history.insert(0, p);
+      if (history.length > 5) history.removeLast();
 
-    SharedPreferences.getInstance().then((prefs) {
-      prefs.setString('history', convert.jsonEncode(history));
-    });
+      SharedPreferences.getInstance().then((prefs) {
+        prefs.setString('history', convert.jsonEncode(history));
+      });
     } on Exception catch (e) {
       developer.log('Failed to request autocomplete query $e');
       Get.snackbar('Error'.tr, 'Failed to process request.'.tr,
