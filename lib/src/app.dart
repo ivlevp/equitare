@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:catcher/catcher.dart';
 import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/place.dart';
+import 'package:equitare/src/service/eq_translations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
@@ -28,8 +30,18 @@ class App extends StatelessWidget {
                     SearchBloc(selectedPlace, currentLocation.stream)),
           ],
           child: GetMaterialApp(
-            title: 'Equitare',
+            title: 'Equitare'.tr,
             navigatorKey: Catcher.navigatorKey,
+            translations: EqTranslations(),
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+            ],
+            locale: const Locale('ru', 'RU'),
+            supportedLocales: const [
+              Locale('en', 'US'),
+              Locale('ru', 'RU'),
+            ],
             theme: ThemeData(
               primarySwatch: Colors.blue,
             ),

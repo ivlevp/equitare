@@ -19,6 +19,9 @@ void main() {
         emailHeader: 'Описание бага: все сломалось!',
       )
     ],
+    localizationOptions: [
+      LocalizationOptions.buildDefaultRussianOptions(),
+    ],
     screenshotsPath: '/data/user/0/com.ivlev.equitare/cache',
   );
 

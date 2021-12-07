@@ -42,7 +42,7 @@ class SearchBloc extends ChangeNotifier {
   List<Place> suggestions = [];
   List<Place> history = [];
 
-  static const _where = 'Куда?';
+  static final _where = 'Where to?'.tr;
   String hint = _where;
   String _query = '';
 
@@ -58,7 +58,7 @@ class SearchBloc extends ChangeNotifier {
           await _searchService.getAutocomplete(query, currentLocation);
     } on Exception catch (e) {
       developer.log('Failed to request autocomplete query $e');
-      Get.snackbar('Ошибка', 'Невозможно обработать запрос.',
+      Get.snackbar('Error'.tr, 'Failed to process request.'.tr,
           icon: const Icon(Icons.error_outline, color: Colors.redAccent),
           snackPosition: SnackPosition.BOTTOM);
     }
