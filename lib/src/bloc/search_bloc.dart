@@ -43,8 +43,8 @@ class SearchBloc extends ChangeNotifier {
   List<Place> history = [];
 
   static final _where = 'Where to?'.tr;
-  String hint = _where;
   String _query = '';
+  String hint = _where;
 
   void onQueryChanged(String query) async {
     if (query == _query || query.trim().isEmpty) return;
@@ -64,9 +64,11 @@ class SearchBloc extends ChangeNotifier {
     }
 
     if (suggestions.isEmpty) {
-      Get.snackbar(query, 'Your search did not match any place.'.tr,
-          icon: const Icon(Icons.info_outline, color: Colors.yellowAccent),
-          snackPosition: SnackPosition.BOTTOM);
+      if (!Get.isSnackbarOpen) {
+        Get.snackbar(query, 'Your search did not match any place.'.tr,
+            icon: const Icon(Icons.info_outline, color: Colors.yellowAccent),
+            snackPosition: SnackPosition.BOTTOM);
+      }
     }
 
     isLoading = false;
