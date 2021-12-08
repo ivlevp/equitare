@@ -6,6 +6,7 @@ import 'package:equitare/src/models/place.dart';
 import 'package:equitare/src/service/geo_math.dart';
 import 'package:equitare/src/service/geolocator_service.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:sliding_up_panel/sliding_up_panel.dart';
 
@@ -34,6 +35,7 @@ class ApplicationBloc with ChangeNotifier {
   bool showPosition = false;
   bool _showPositionAfterMove = false;
   static const zoomHome = 16.0;
+  bool hasShownGotoPlaceHint = false;
 
   get currentLatLng => currentLocationValue!.isEmpty
       ? const LatLng(0, 0)
@@ -111,6 +113,14 @@ class ApplicationBloc with ChangeNotifier {
     _placeTargetCircle(targetLatLng, radius: placeWidth / 3.0);
 
     notifyListeners();
+
+    if (!hasShownGotoPlaceHint) {
+      hasShownGotoPlaceHint = true;
+      Get.snackbar('Hint'.tr, 'Tap on map to change circle position.'.tr,
+          icon: const Icon(Icons.info_outline, color: Colors.greenAccent),
+          duration: const Duration(seconds: 7),
+          snackPosition: SnackPosition.BOTTOM);
+    }
   }
 
   void goHome() async {
@@ -129,6 +139,10 @@ class ApplicationBloc with ChangeNotifier {
     _mapController.complete(controller);
     showPosition = true;
     notifyListeners();
+    Get.snackbar('Hint'.tr, 'Enter where to.'.tr,
+        icon: const Icon(Icons.info_outline, color: Colors.greenAccent),
+        duration: const Duration(seconds: 7),
+        snackPosition: SnackPosition.BOTTOM);
   }
 
   void onMapTap(LatLng point) async {
