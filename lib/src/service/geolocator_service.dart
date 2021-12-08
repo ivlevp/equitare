@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:equitare/src/models/location.dart';
+import 'package:flutter/services.dart';
 import 'package:location/location.dart' as service;
 
 class GeolocatorService {
@@ -9,10 +10,10 @@ class GeolocatorService {
   Timer? _checkServiceStatus;
 
   Future<Location> getCurrentLocation() async {
-    var serviceEnabled = await location.serviceEnabled();
-    if (!serviceEnabled) {
-      serviceEnabled = await location.requestService();
-      if (!serviceEnabled) {
+    var enabled = await serviceEnabled();
+    if (!enabled) {
+      enabled = await location.requestService();
+      if (!enabled) {
         return Future.error('Location services are disabled.');
       }
     }
@@ -35,16 +36,28 @@ class GeolocatorService {
     _checkServiceStatus ??=
         Timer.periodic(const Duration(seconds: 10), (timer) async {
       try {
-        var serviceEnabled = await location.serviceEnabled();
-        if (!serviceEnabled) throw const FormatException('Location service disabled');
+        var enabled = await serviceEnabled();
+        if (!enabled) {
+          throw const FormatException('Location service disabled');
+        }
 
         var data = await location.getLocation();
         stream.add(Location(lat: data.latitude!, lng: data.longitude!));
-      }
-      on Exception catch (e) {
+      } on Exception catch (e) {
         developer.log('Geolocator error $e');
         stream.add(Location.empty());
       }
     });
+  }
+
+  Future<bool> serviceEnabled({int limit = 10}) async {
+    for (int i = 0; i < limit; i++) {
+      try {
+        return await location.serviceEnabled();
+      } on PlatformException {
+        await Future.delayed(const Duration(milliseconds: 100));
+      }
+    }
+    return false;
   }
 }
