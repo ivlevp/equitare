@@ -96,7 +96,7 @@ class SearchBar extends StatelessWidget {
                     duration: const Duration(milliseconds: 500),
                     child: Icon(searchBloc.suggestions == searchBloc.history
                         ? Icons.history
-                        : _iconForPlace(place)),
+                        : _iconForPlace(place), color: Colors.grey.shade600),
                   ),
                 ),
                 const SizedBox(width: 16),

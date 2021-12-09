@@ -58,9 +58,11 @@ class SearchBloc extends ChangeNotifier {
           await _searchService.getAutocomplete(query, currentLocation);
     } on Exception catch (e) {
       developer.log('Failed to request autocomplete query $e');
-      Get.snackbar('Error'.tr, 'Failed to process request.'.tr,
-          icon: const Icon(Icons.error_outline, color: Colors.redAccent),
-          snackPosition: SnackPosition.BOTTOM);
+      if (!Get.isSnackbarOpen) {
+        Get.snackbar('Error'.tr, 'Failed to process request.'.tr,
+            icon: const Icon(Icons.error_outline, color: Colors.redAccent),
+            snackPosition: SnackPosition.BOTTOM);
+      }
     }
 
     if (suggestions.isEmpty) {
