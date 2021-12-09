@@ -56,6 +56,7 @@ enum PlaceType {
   park,
   spa,
   bar,
+  school,
   shopping_mall,
   bank,
   cafe,
@@ -67,6 +68,7 @@ enum PlaceType {
   lodging,
   post_office,
   zoo,
+  university,
   tourist_attraction,
   point_of_interest,
 }

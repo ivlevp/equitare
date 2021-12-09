@@ -95,7 +95,7 @@ class SearchBar extends StatelessWidget {
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 500),
                     child: Icon(searchBloc.suggestions == searchBloc.history
-                        ? Icons.history
+                        ? Icons.saved_search_outlined
                         : _iconForPlace(place), color: Colors.grey.shade600),
                   ),
                 ),
@@ -150,7 +150,7 @@ class SearchBar extends StatelessWidget {
       case PlaceType.light_rail_station:
         return Icons.tram_outlined;
       case PlaceType.subway_station:
-        return Icons.directions_subway_outlined;
+        return Icons.subway_outlined;
       case PlaceType.train_station:
         return Icons.directions_train_outlined;
       case PlaceType.transit_station:
@@ -170,13 +170,16 @@ class SearchBar extends StatelessWidget {
       case PlaceType.cafe:
         return Icons.local_cafe_outlined;
       case PlaceType.restaurant:
-        return Icons.local_restaurant_outlined;
+        return Icons.restaurant_outlined;
       case PlaceType.zoo:
         return Icons.pets_outlined;
       case PlaceType.shopping_mall:
         return Icons.local_mall_outlined;
       case PlaceType.bank:
         return Icons.account_balance_outlined;
+      case PlaceType.school:
+      case PlaceType.university:
+        return Icons.school_outlined;
       case PlaceType.tourist_attraction:
         return Icons.attractions_outlined;
       case PlaceType.point_of_interest:
