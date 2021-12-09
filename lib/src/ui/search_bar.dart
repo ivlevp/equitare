@@ -135,6 +135,18 @@ class SearchBar extends StatelessWidget {
     switch (place.type) {
       case PlaceType.bus_station:
         return Icons.directions_bus_outlined;
+      case PlaceType.spa:
+        return Icons.spa_outlined;
+      case PlaceType.bar:
+        return Icons.sports_bar_outlined;
+      case PlaceType.supermarket:
+        return Icons.shopping_cart_outlined;
+      case PlaceType.sport:
+        return Icons.sports_volleyball_outlined;
+      case PlaceType.stadium:
+        return Icons.sports_soccer_outlined;
+      case PlaceType.police:
+        return Icons.local_police_outlined;
       case PlaceType.light_rail_station:
         return Icons.tram_outlined;
       case PlaceType.subway_station:
@@ -155,15 +167,22 @@ class SearchBar extends StatelessWidget {
         return Icons.hotel_outlined;
       case PlaceType.post_office:
         return Icons.local_post_office_outlined;
+      case PlaceType.cafe:
+        return Icons.local_cafe_outlined;
+      case PlaceType.restaurant:
+        return Icons.local_restaurant_outlined;
       case PlaceType.zoo:
         return Icons.pets_outlined;
+      case PlaceType.shopping_mall:
+        return Icons.local_mall_outlined;
+      case PlaceType.bank:
+        return Icons.account_balance_outlined;
       case PlaceType.tourist_attraction:
         return Icons.attractions_outlined;
       case PlaceType.point_of_interest:
-        return Icons.photo_camera_outlined;
       case PlaceType.place:
       case PlaceType.locality:
     }
-    return Icons.place_outlined;
+    return Icons.circle_outlined;
   }
 }

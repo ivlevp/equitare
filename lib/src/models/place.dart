@@ -1,3 +1,5 @@
+// ignore_for_file: constant_identifier_names
+
 import 'package:equitare/src/models/geometry.dart';
 import 'package:flutter/widgets.dart';
 
@@ -43,27 +45,28 @@ class Place {
 enum PlaceType {
   place,
   locality,
-  // ignore: constant_identifier_names
   bus_station,
-  // ignore: constant_identifier_names
   light_rail_station,
-  // ignore: constant_identifier_names
   subway_station,
-  // ignore: constant_identifier_names
   train_station,
-  // ignore: constant_identifier_names
   transit_station,
   airport,
-  // ignore: constant_identifier_names
   local_government_office,
+  police,
   park,
+  spa,
+  bar,
+  shopping_mall,
+  bank,
+  cafe,
+  restaurant,
+  supermarket,
+  sport,
+  stadium,
   establishment,
   lodging,
-  // ignore: constant_identifier_names
   post_office,
   zoo,
-  // ignore: constant_identifier_names
   tourist_attraction,
-  // ignore: constant_identifier_names
   point_of_interest,
 }

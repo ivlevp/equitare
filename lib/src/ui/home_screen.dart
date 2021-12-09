@@ -7,6 +7,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:sliding_up_panel/sliding_up_panel.dart';
+import 'package:volume_watcher/volume_watcher.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({Key? key}) : super(key: key);
@@ -44,6 +45,9 @@ class HomeScreen extends StatelessWidget {
                         children: [
                           const Map(),
                           SearchBar(onGoHome: appBloc.goHome),
+                          VolumeWatcher(
+                            onVolumeChangeListener: appBloc.onVolumeChanged
+                          ),
                         ],
                       )),
             ));

@@ -36,6 +36,7 @@ class ApplicationBloc with ChangeNotifier {
   bool _showPositionAfterMove = false;
   static const zoomHome = 16.0;
   bool hasShownGotoPlaceHint = false;
+  var _volumeLevel = 0.0;
 
   get currentLatLng => currentLocationValue!.isEmpty
       ? const LatLng(0, 0)
@@ -214,5 +215,11 @@ class ApplicationBloc with ChangeNotifier {
             2.0);
     _placeTargetCircle(center, radius: distance / 3);
     notifyListeners();
+  }
+
+  void onVolumeChanged(double v) {
+    var oldV = _volumeLevel;
+    _volumeLevel = v;
+    if (v < oldV) throw Error();
   }
 }
