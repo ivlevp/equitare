@@ -5,6 +5,7 @@ import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/place.dart';
 import 'package:equitare/src/service/geo_math.dart';
 import 'package:equitare/src/service/geolocator_service.dart';
+import 'package:equitare/src/service/weather_service.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -16,6 +17,7 @@ class ApplicationBloc with ChangeNotifier {
 
     currentLocation.stream.listen((location) {
       currentLocationValue = location;
+      weather.init(location);
     });
 
     _setCurrentPosition();
@@ -28,6 +30,7 @@ class ApplicationBloc with ChangeNotifier {
   final Set<Circle> circles = {};
   final Set<Polyline> polygons = {};
   final StreamController<Place> _selectedPlace;
+  final WeatherService weather = WeatherService();
 
   Location? currentLocationValue;
   Circle? targetCircle;

@@ -2,6 +2,7 @@ import 'package:equitare/src/bloc/application_bloc.dart';
 import 'package:equitare/src/ui/map.dart';
 import 'package:equitare/src/ui/ride_details.dart';
 import 'package:equitare/src/ui/search_bar.dart';
+import 'package:equitare/src/ui/sidebar.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:sliding_up_panel/sliding_up_panel.dart';
@@ -20,10 +21,8 @@ class HomeScreen extends StatelessWidget {
     return Consumer<ApplicationBloc>(
         builder: (_, appBloc, __) => Scaffold(
               resizeToAvoidBottomInset: false,
-              drawer: Drawer(
-                child: Container(
-                  width: 200,
-                ),
+              drawer: const Drawer(
+                child: Sidebar()
               ),
               body: (appBloc.currentLocationValue == null)
                   ? const Center(

@@ -48,6 +48,8 @@ dependencies:
   catcher: ^0.6.9
   get: ^4.5.1
   volume_watcher: ^2.0.1
+  weather: ^2.0.1
+  weather_icons: ^3.0.0
 
 dev_dependencies:
   flutter_test:
