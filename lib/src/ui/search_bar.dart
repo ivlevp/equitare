@@ -37,7 +37,7 @@ class SearchBar extends StatelessWidget {
                 ),
               ],
               progress: searchBloc.isLoading,
-              debounceDelay: const Duration(milliseconds: 500),
+              debounceDelay: const Duration(milliseconds: 1000),
               onQueryChanged: searchBloc.onQueryChanged,
               scrollPadding: EdgeInsets.zero,
               transition: SlideFadeFloatingSearchBarTransition(spacing: 16),

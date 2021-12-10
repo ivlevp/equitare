@@ -1,9 +1,7 @@
 import 'package:equitare/src/bloc/application_bloc.dart';
-import 'package:equitare/src/models/place.dart';
 import 'package:equitare/src/ui/map.dart';
 import 'package:equitare/src/ui/ride_details.dart';
 import 'package:equitare/src/ui/search_bar.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:sliding_up_panel/sliding_up_panel.dart';
@@ -21,7 +19,6 @@ class HomeScreen extends StatelessWidget {
 
     return Consumer<ApplicationBloc>(
         builder: (_, appBloc, __) => Scaffold(
-          key: Place.scaffoldKey,
               resizeToAvoidBottomInset: false,
               drawer: Drawer(
                 child: Container(
@@ -46,8 +43,7 @@ class HomeScreen extends StatelessWidget {
                           const Map(),
                           SearchBar(onGoHome: appBloc.goHome),
                           VolumeWatcher(
-                            onVolumeChangeListener: appBloc.onVolumeChanged
-                          ),
+                              onVolumeChangeListener: appBloc.onVolumeChanged),
                         ],
                       )),
             ));

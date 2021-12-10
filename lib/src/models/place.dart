@@ -1,7 +1,6 @@
 // ignore_for_file: constant_identifier_names
 
 import 'package:equitare/src/models/geometry.dart';
-import 'package:flutter/widgets.dart';
 
 class Place {
   const Place(
@@ -26,20 +25,16 @@ class Place {
         'name': name,
         'vicinity': vicinity,
         'geometry': geometry.toJson(),
-        'type': type.toString().split('.').last
+        'type': type.name
       };
 
-  static final Map<String, PlaceType> types = {
-    for (var item in PlaceType.values) item.toString().split('.').last: item
-  };
+  static final types = PlaceType.values.asNameMap();
 
   final String id;
   final String name;
   final String vicinity;
   final Geometry geometry;
   final PlaceType type;
-  static const Key scaffoldKey = Key('EquitareScaffoldKey');
-
 }
 
 enum PlaceType {
