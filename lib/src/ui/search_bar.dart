@@ -13,60 +13,60 @@ class SearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Consumer<SearchBloc>(
-        builder: (_, searchBloc, __) => FloatingSearchBar(
-              hint: searchBloc.hint,
-              automaticallyImplyBackButton: false,
-              clearQueryOnClose: true,
-              iconColor: Colors.grey,
-              transitionDuration: const Duration(milliseconds: 800),
-              transitionCurve: Curves.easeInOutCubic,
-              physics: const BouncingScrollPhysics(),
-              actions: [
-                FloatingSearchBarAction(
-                  child: CircularButton(
-                      icon: searchBloc.currentLocation.isEmpty
-                          ? const Icon(Icons.gps_off_outlined)
-                          : const Icon(Icons.gps_fixed_outlined),
-                      onPressed: () {
-                        searchBloc.clear();
-                        onGoHome();
-                      }),
-                ),
-                FloatingSearchBarAction.searchToClear(
-                  showIfClosed: false,
-                ),
-              ],
-              progress: searchBloc.isLoading,
-              debounceDelay: const Duration(milliseconds: 1000),
-              onQueryChanged: searchBloc.onQueryChanged,
-              scrollPadding: EdgeInsets.zero,
-              transition: SlideFadeFloatingSearchBarTransition(spacing: 16),
-              builder: (_, __) => buildExpandableBody(searchBloc),
-            ));
+      builder: (_, searchBloc, __) => FloatingSearchBar(
+            hint: searchBloc.hint,
+            automaticallyImplyBackButton: false,
+            clearQueryOnClose: true,
+            iconColor: Colors.grey,
+            transitionDuration: const Duration(milliseconds: 800),
+            transitionCurve: Curves.easeInOutCubic,
+            physics: const BouncingScrollPhysics(),
+            actions: [
+              FloatingSearchBarAction(
+                child: CircularButton(
+                    icon: searchBloc.currentLocation.isEmpty
+                        ? const Icon(Icons.gps_off_outlined)
+                        : const Icon(Icons.gps_fixed_outlined),
+                    onPressed: () {
+                      searchBloc.clear();
+                      onGoHome();
+                    }),
+              ),
+              FloatingSearchBarAction.searchToClear(
+                showIfClosed: false,
+              ),
+            ],
+            progress: searchBloc.isLoading,
+            debounceDelay: const Duration(milliseconds: 1000),
+            onQueryChanged: searchBloc.onQueryChanged,
+            scrollPadding: EdgeInsets.zero,
+            transition: SlideFadeFloatingSearchBarTransition(spacing: 16),
+            builder: (_, __) => buildExpandableBody(searchBloc),
+          ));
 
   Widget buildExpandableBody(SearchBloc model) => Container(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        clipBehavior: Clip.antiAlias,
-        child: ImplicitlyAnimatedList<Place>(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          items: model.suggestions,
-          insertDuration: const Duration(milliseconds: 700),
-          itemBuilder: (context, animation, item, i) => SizeFadeTransition(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(8),
+          clipBehavior: Clip.antiAlias,
+          child: ImplicitlyAnimatedList<Place>(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            items: model.suggestions,
+            insertDuration: const Duration(milliseconds: 700),
+            itemBuilder: (context, animation, item, i) => SizeFadeTransition(
               animation: animation,
               child: buildItem(context, item),
             ),
-          updateItemBuilder: (context, animation, item) => FadeTransition(
+            updateItemBuilder: (context, animation, item) => FadeTransition(
               opacity: animation,
               child: buildItem(context, item),
             ),
-          areItemsTheSame: (a, b) => a == b,
+            areItemsTheSame: (a, b) => a == b,
+          ),
         ),
-      ),
-    );
+      );
 
   Widget buildItem(BuildContext context, Place place) {
     final textTheme = Theme.of(context).textTheme;
@@ -94,9 +94,11 @@ class SearchBar extends StatelessWidget {
                   width: 36,
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 500),
-                    child: Icon(searchBloc.suggestions == searchBloc.history
-                        ? Icons.saved_search_outlined
-                        : _iconForPlace(place), color: Colors.grey.shade600),
+                    child: Icon(
+                        searchBloc.suggestions == searchBloc.history
+                            ? Icons.saved_search_outlined
+                            : _iconForPlace(place),
+                        color: Colors.grey.shade600),
                   ),
                 ),
                 const SizedBox(width: 16),

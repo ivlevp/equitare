@@ -21,12 +21,14 @@ class DadataPlacesService implements SearchService {
     final body = {
       'query': query,
       'count': 7,
-      'locations_boost': [{
-        'kladr_id': '77'
-      }]
+      'locations_boost': [
+        {'kladr_id': '77'}
+      ]
     };
-    var url = Uri.https('suggestions.dadata.ru', 'suggestions/api/4_1/rs/suggest/address');
-    var response = await http.post(url, body: convert.jsonEncode(body), headers: headers);
+    var url = Uri.https(
+        'suggestions.dadata.ru', 'suggestions/api/4_1/rs/suggest/address');
+    var response =
+        await http.post(url, body: convert.jsonEncode(body), headers: headers);
     var json = convert.jsonDecode(response.body);
     developer.log(url.toString());
     developer.log(response.body);
@@ -49,7 +51,10 @@ class DadataPlacesService implements SearchService {
     return Place(
         id: map['value'] ?? '',
         name: map['value'] ?? '',
-        vicinity: props['region_with_type'] ?? props['city'] ?? props['country'] ?? '',
+        vicinity: props['region_with_type'] ??
+            props['city'] ??
+            props['country'] ??
+            '',
         geometry: getGeometry(),
         type: PlaceType.locality);
   }

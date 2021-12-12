@@ -21,9 +21,7 @@ class HomeScreen extends StatelessWidget {
     return Consumer<ApplicationBloc>(
         builder: (_, appBloc, __) => Scaffold(
               resizeToAvoidBottomInset: false,
-              drawer: const Drawer(
-                child: Sidebar()
-              ),
+              drawer: const Drawer(child: Sidebar()),
               body: (appBloc.currentLocationValue == null)
                   ? const Center(
                       child: CircularProgressIndicator(),

@@ -9,14 +9,15 @@ import 'package:equitare/src/service/search_service.dart';
 import 'package:http/http.dart' as http;
 
 class MapBoxPlacesService implements SearchService {
-  final _key = 'pk.eyJ1IjoiaXZsZXZwIiwiYSI6ImNreDF3dG9jMjBuN3oyd3BhM2F5dWVzcHIifQ.KaKa6l4jBvlcnqc0kwQLHg';
+  final _key =
+      'pk.eyJ1IjoiaXZsZXZwIiwiYSI6ImNreDF3dG9jMjBuN3oyd3BhM2F5dWVzcHIifQ.KaKa6l4jBvlcnqc0kwQLHg';
 
   @override
   Future<List<Place>> getAutocomplete(String query, Location location) async {
     final queryParameters = {
       'access_token': _key,
       'proximity':
-      '${location.lng.toStringAsFixed(4)},${location.lat.toStringAsFixed(4)}',
+          '${location.lng.toStringAsFixed(4)},${location.lat.toStringAsFixed(4)}',
       'country': 'RU',
     };
     var url = Uri.https('api.mapbox.com',
