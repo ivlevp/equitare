@@ -11,14 +11,23 @@ class GeoMath {
   static double radianToDeg(double rad) => rad * (180.0 / math.pi);
 
   static LatLng latLng(Location l) => LatLng(l.lat, l.lng);
+  static Location location(LatLng l) =>
+      Location(lat: l.latitude, lng: l.longitude);
 
   static LatLngBounds bounds(LatLng point, double meters) {
-    LatLng southwest = LatLng(offset(point, meters, 180.0).latitude,
+    final southwest = LatLng(offset(point, meters, 180.0).latitude,
         offset(point, meters, 270.0).longitude);
-    LatLng northeast = LatLng(offset(point, meters, 0.0).latitude,
+    final northeast = LatLng(offset(point, meters, 0.0).latitude,
         offset(point, meters, 90.0).longitude);
 
     return LatLngBounds(southwest: southwest, northeast: northeast);
+  }
+
+  static Viewport viewport(Location point, double meters) {
+    final b = bounds(latLng(point), meters);
+
+    return Viewport(
+        northeast: location(b.northeast), southwest: location(b.southwest));
   }
 
   static LatLng offset(LatLng from, double distanceInMeter, double bearing) {

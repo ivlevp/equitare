@@ -6,12 +6,12 @@ class Location {
         lng = double.nan;
 
   factory Location.fromJson(Map<dynamic, dynamic> parsedJson) =>
-      Location(lat: parsedJson['lat'], lng: parsedJson['lng']);
+      Location(lat: parsedJson['lat'] ?? double.nan, lng: parsedJson['lng'] ?? double.nan);
 
   @override
   String toString() => toJson().toString();
 
-  Object toJson() => <String, dynamic>{'lat': lat, 'lng': lng};
+  Object toJson() => <String, dynamic>{'lat': lat.isNaN ? null : lat, 'lng': lng.isNaN ? null : lng};
 
   final double lat;
   final double lng;

@@ -4,14 +4,26 @@ import 'dart:developer' as developer;
 
 import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/place.dart';
+// ignore: unused_import
+import 'package:equitare/src/service/dadata_place_service.dart';
+// ignore: unused_import
 import 'package:equitare/src/service/google_places_service.dart';
-//import 'package:equitare/src/service/openstreet_places_service.dart';
+// ignore: unused_import
+import 'package:equitare/src/service/mapbox_places_service.dart';
+// ignore: unused_import
+import 'package:equitare/src/service/openstreet_places_service.dart';
+import 'package:equitare/src/service/search_service.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get_storage/get_storage.dart';
+
+enum SearchServices { google, osm, mapbox, dadata }
 
 class SearchBloc extends ChangeNotifier {
   SearchBloc(this._selectedPlace, this._currentLocation) {
+    _setSearchService(SearchServices.values.byName(
+        GetStorage().read('searchService') ?? SearchServices.google.name));
+
     _currentLocation.listen((location) {
       developer.log('New location: $location');
       if (currentLocation.isEmpty != location.isEmpty) {
@@ -22,22 +34,25 @@ class SearchBloc extends ChangeNotifier {
       currentLocation = location;
     });
 
-    SharedPreferences.getInstance().then((prefs) {
-      var h = prefs.getString('history');
-      if (h == null) return;
+    var h = GetStorage().read('history');
+    if (h == null) return;
 
+    try {
       var json = convert.jsonDecode(h) as List;
       suggestions =
           history = json.map((place) => Place.fromJson(place)).toList();
-    });
+    } on Exception catch (e) {
+      developer.log('Failed to load history $e');
+    }
   }
 
-  final _searchService = GooglePlacesService(); /*OpenStreetPlacesService();*/
+  late SearchService _searchService;
+  late SearchServices searchService;
   final StreamSink<Place> _selectedPlace;
   final Stream<Location> _currentLocation;
 
   bool isLoading = false;
-  Location currentLocation = Location(lat: 0, lng: 0);
+  Location currentLocation = Location(lat: 0.0, lng: 0.0);
 
   List<Place> suggestions = [];
   List<Place> history = [];
@@ -47,7 +62,7 @@ class SearchBloc extends ChangeNotifier {
   String hint = _where;
 
   void onQueryChanged(String query) async {
-    if (query == _query || query.trim().isEmpty) return;
+    if (query == _query || query.trim().length < 3) return;
 
     _query = query;
     isLoading = true;
@@ -86,11 +101,9 @@ class SearchBloc extends ChangeNotifier {
       history.insert(0, p);
       if (history.length > 5) history.removeLast();
 
-      SharedPreferences.getInstance().then((prefs) {
-        prefs.setString('history', convert.jsonEncode(history));
-      });
+      GetStorage().write('history', convert.jsonEncode(history));
     } on Exception catch (e) {
-      developer.log('Failed to request autocomplete query $e');
+      developer.log('Failed to request autocomplete query $e $history');
       Get.snackbar('Error'.tr, 'Failed to process request.'.tr,
           icon: const Icon(Icons.error_outline, color: Colors.redAccent),
           snackPosition: SnackPosition.BOTTOM);
@@ -103,5 +116,33 @@ class SearchBloc extends ChangeNotifier {
     hint = _where;
     suggestions = history;
     notifyListeners();
+  }
+
+  void _setSearchService(SearchServices? service) {
+    searchService = service ?? SearchServices.google;
+    _searchService = _getSearchService(searchService);
+  }
+
+  void onSetSearchService(SearchServices? service) {
+    _setSearchService(service);
+    _query = '';
+    suggestions.clear();
+    history.clear();
+    GetStorage().remove('history');
+    GetStorage().write('searchService', searchService.name);
+    notifyListeners();
+  }
+
+  SearchService _getSearchService(SearchServices searchService) {
+    switch (searchService) {
+      case SearchServices.google:
+        return GooglePlacesService();
+      case SearchServices.osm:
+        return OpenStreetPlacesService();
+      case SearchServices.mapbox:
+        return MapBoxPlacesService();
+      case SearchServices.dadata:
+        return DadataPlacesService();
+    }
   }
 }

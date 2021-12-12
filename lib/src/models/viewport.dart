@@ -16,6 +16,8 @@ class Viewport {
         'southwest': southwest.toJson()
       };
 
+  get isEmpty => northeast.isEmpty || southwest.isEmpty;
+
   final Location northeast;
   final Location southwest;
 }

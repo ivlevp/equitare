@@ -22,7 +22,7 @@ class GooglePlacesService implements SearchService {
       'components': 'country:ru',
     };
     var url = Uri.https('maps.googleapis.com',
-        '/maps/api/place/autocomplete/json', queryParameters);
+        'maps/api/place/autocomplete/json', queryParameters);
     var response = await http.get(url);
     var json = convert.jsonDecode(response.body);
     developer.log(response.body);

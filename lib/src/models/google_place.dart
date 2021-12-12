@@ -27,8 +27,8 @@ class GooglePlace extends Place {
       GooglePlace(
           geometry: Geometry.empty(),
           id: json['place_id'],
-          vicinity: json['description'],
-          name: '',
+          name: json['structured_formatting']['main_text'],
+          vicinity: json['structured_formatting']['secondary_text'],
           type: placeType(json['types']));
 
 

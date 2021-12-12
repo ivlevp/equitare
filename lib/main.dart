@@ -1,9 +1,12 @@
 import 'package:catcher/catcher.dart';
 import 'package:flutter/material.dart';
+import 'package:get_storage/get_storage.dart';
 
 import 'src/app.dart';
 
-void main() {
+void main() async {
+  await GetStorage.init();
+
   CatcherOptions debugOptions = CatcherOptions(
     DialogReportMode(),
     [ConsoleHandler(handleWhenRejected: true), GithubEmailHandler()],

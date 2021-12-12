@@ -42,7 +42,7 @@ class ApplicationBloc with ChangeNotifier {
   var _volumeLevel = 0.0;
 
   get currentLatLng => currentLocationValue!.isEmpty
-      ? const LatLng(0, 0)
+      ? const LatLng(0.0, 0.0)
       : GeoMath.latLng(currentLocationValue!);
 
   void _setCurrentPosition() async {
