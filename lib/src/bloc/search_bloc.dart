@@ -13,11 +13,12 @@ import 'package:equitare/src/service/mapbox_places_service.dart';
 // ignore: unused_import
 import 'package:equitare/src/service/openstreet_places_service.dart';
 import 'package:equitare/src/service/search_service.dart';
+import 'package:equitare/src/service/yandex_places_service.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
-enum SearchServices { google, osm, mapbox, dadata }
+enum SearchServices { google, yandex, osm, mapbox, dadata }
 
 class SearchBloc extends ChangeNotifier {
   SearchBloc(this._selectedPlace, this._currentLocation) {
@@ -137,6 +138,8 @@ class SearchBloc extends ChangeNotifier {
     switch (searchService) {
       case SearchServices.google:
         return GooglePlacesService();
+      case SearchServices.yandex:
+        return YandexPlacesService();
       case SearchServices.osm:
         return OpenStreetPlacesService();
       case SearchServices.mapbox:

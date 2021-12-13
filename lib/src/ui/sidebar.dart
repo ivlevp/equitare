@@ -27,6 +27,13 @@ class Sidebar extends StatelessWidget {
                   controlAffinity: ListTileControlAffinity.trailing,
                 ),
                 RadioListTile<SearchServices>(
+                  title: const Text('Yandex'),
+                  value: SearchServices.yandex,
+                  groupValue: searchBloc.searchService,
+                  onChanged: searchBloc.onSetSearchService,
+                  controlAffinity: ListTileControlAffinity.trailing,
+                ),
+                RadioListTile<SearchServices>(
                   title: const Text('OpenStreetMap'),
                   value: SearchServices.osm,
                   groupValue: searchBloc.searchService,
