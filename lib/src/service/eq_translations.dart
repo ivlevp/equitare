@@ -6,6 +6,8 @@ class EqTranslations extends Translations {
         'ru': {
           'title': 'Подвезу!',
           'Error': 'Ошибка',
+          'Info': 'Информация',
+          'Your ride request has been submitted.': 'Ваш запрос на поездку принят.',
           'Failed to process request.': 'Невозможно обработать запрос.',
           'Where to?': 'Куда?',
           'Hint': 'Подсказка',

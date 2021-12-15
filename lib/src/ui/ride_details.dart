@@ -1,12 +1,19 @@
+import 'package:equitare/src/bloc/application_bloc.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 class RideDetails extends StatelessWidget {
   const RideDetails({Key? key}) : super(key: key);
 
   @override
-  Widget build(BuildContext context) => const Center(
-        child: Text('This is the SlidingUpPanel when open'),
-      );
+  Widget build(BuildContext context) => Consumer<ApplicationBloc>(
+      builder: (_, appBloc, __) => Center(
+              child: FloatingActionButton(
+            onPressed: () {
+              //appBloc.submitRide();
+            },
+            child: const Icon(Icons.add),
+          )));
 }
 
 /*
