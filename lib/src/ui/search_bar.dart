@@ -1,5 +1,6 @@
 import 'package:equitare/src/bloc/search_bloc.dart';
 import 'package:equitare/src/models/place.dart';
+import 'package:equitare/src/service/globals.dart';
 import 'package:flutter/material.dart';
 import 'package:implicitly_animated_reorderable_list/implicitly_animated_reorderable_list.dart';
 import 'package:implicitly_animated_reorderable_list/transitions.dart';
@@ -22,6 +23,7 @@ class SearchBar extends StatelessWidget {
             transitionCurve: Curves.easeInOutCubic,
             physics: const BouncingScrollPhysics(),
             actions: [
+              Icon(Globals().user.isDriver ? Icons.drive_eta_outlined : Icons.person_outlined),
               FloatingSearchBarAction(
                 child: CircularButton(
                     icon: searchBloc.currentLocation.isEmpty

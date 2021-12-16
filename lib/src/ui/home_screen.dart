@@ -20,30 +20,50 @@ class HomeScreen extends StatelessWidget {
 
     return Consumer<ApplicationBloc>(
         builder: (_, appBloc, __) => Scaffold(
-              resizeToAvoidBottomInset: false,
-              drawer: const Drawer(child: Sidebar()),
-              body: (appBloc.currentLocationValue == null)
-                  ? const Center(
-                      child: CircularProgressIndicator(),
-                    )
-                  : SlidingUpPanel(
-                      borderRadius: radius,
-                      renderPanelSheet: false,
-                      minHeight: 0,
-                      maxHeight: 200,
-                      defaultPanelState: PanelState.CLOSED,
-                      controller: appBloc.panelController,
-                      panel: _floatingPanel(),
-                      body: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          const Map(),
-                          SearchBar(onGoHome: appBloc.goHome),
-                          VolumeWatcher(
-                              onVolumeChangeListener: appBloc.onVolumeChanged),
-                        ],
-                      )),
-            ));
+            resizeToAvoidBottomInset: false,
+            drawer: const Drawer(child: Sidebar()),
+            body: (appBloc.currentLocationValue == null)
+                ? const Center(
+                    child: CircularProgressIndicator(),
+                  )
+                : SlidingUpPanel(
+                    borderRadius: radius,
+                    renderPanelSheet: false,
+                    minHeight: 0,
+                    maxHeight: 200,
+                    defaultPanelState: PanelState.CLOSED,
+                    controller: appBloc.panelController,
+                    panel: _floatingPanel(),
+                    body: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        const Map(),
+                        SearchBar(onGoHome: appBloc.goHome),
+                        VolumeWatcher(
+                            onVolumeChangeListener: appBloc.onVolumeChanged),
+                      ],
+                    )),
+            floatingActionButton:
+                Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+              if (appBloc.showAddRideButton)
+                FloatingActionButton(
+                  child: const Icon(Icons.check_outlined),
+                  onPressed: appBloc.addRide,
+                  heroTag: null,
+                ),
+              if (appBloc.showDeleteRideButton)
+                const SizedBox(
+                  height: 10,
+                ),
+              if (appBloc.showDeleteRideButton)
+                FloatingActionButton(
+                  child: const Icon(Icons.delete),
+                  onPressed: appBloc.deleteRide,
+                  heroTag: null,
+                ),
+            ]),
+            floatingActionButtonLocation:
+                FloatingActionButtonLocation.startFloat));
   }
 
   Widget _floatingPanel() => Container(

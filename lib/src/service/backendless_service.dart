@@ -9,8 +9,9 @@ import 'package:equitare/src/models/user.dart' as eq;
 class PassengerRide {
   const PassengerRide(
       {required this.userId,
-      required this.start,
-      required this.end,
+      required this.userType,
+      required this.fromLoc,
+      required this.toLoc,
       required this.endRadius,
       required this.date,
       required this.fromTime,
@@ -19,8 +20,9 @@ class PassengerRide {
 
   factory PassengerRide.fromJson(Map ride) => PassengerRide(
       userId: ride['userId'],
-      start: Location.fromJson(convert.jsonDecode(ride['start'])),
-      end: Location.fromJson(convert.jsonDecode(ride['end'])),
+      userType: ride['userType'],
+      fromLoc: Location.fromJson(convert.jsonDecode(ride['fromLoc'])),
+      toLoc: Location.fromJson(convert.jsonDecode(ride['toLoc'])),
       endRadius: ride['endRadius'],
       date: ride['date'],
       fromTime: ride['fromTime'],
@@ -29,8 +31,9 @@ class PassengerRide {
 
   Map toJson() => {
         'userId': userId,
-        'start': convert.jsonEncode(start.toJson()),
-        'end': convert.jsonEncode(end.toJson()),
+        'userType': userType,
+        'fromLoc': convert.jsonEncode(fromLoc.toJson()),
+        'toLoc': convert.jsonEncode(toLoc.toJson()),
         'endRadius': endRadius,
         'date': date,
         'fromTime': fromTime,
@@ -43,8 +46,9 @@ class PassengerRide {
 
   final int id = 0;
   final int userId;
-  final Location start;
-  final Location end;
+  final int userType;
+  final Location fromLoc;
+  final Location toLoc;
   final int endRadius;
   final int date;
   final int fromTime;
@@ -92,6 +96,9 @@ class BackendlessService {
     for (var user in eq.EqUser.values) {
       eq.User u = eq.User(
           id: user.index,
+          type: user == eq.EqUser.driver
+              ? eq.UserType.driver
+              : eq.UserType.passenger,
           status: eq.UserStatus.ok,
           name: user.name,
           created: DateTime.now(),
@@ -100,8 +107,7 @@ class BackendlessService {
       await Backendless.data.of(_userTable).save(u.toJson()).then((response) {
         developer.log('User created $response', name: _logSource);
       }).catchError((e) {
-        developer.log('Failed to save user $user',
-            name: _logSource, error: e);
+        developer.log('Failed to save user $user', name: _logSource, error: e);
       });
     }
   }

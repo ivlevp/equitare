@@ -17,13 +17,15 @@ class Map extends StatelessWidget {
               myLocationEnabled: true,
               myLocationButtonEnabled: false,
               zoomControlsEnabled: true,
+              markers: appBloc.markers,
               circles: appBloc.circles,
-              polylines: appBloc.polygons,
+              polylines: appBloc.polylines,
               initialCameraPosition: CameraPosition(
                 target: appBloc.currentLatLng,
                 zoom: ApplicationBloc.zoomHome,
               ),
             ),
+            /*
             if (appBloc.showPosition)
               FractionallySizedBox(
                   heightFactor: 0.5,
@@ -32,5 +34,6 @@ class Map extends StatelessWidget {
                       alignment: Alignment.bottomCenter,
                       child: const Icon(Icons.person_pin_circle_outlined,
                           color: Colors.purple, size: 50)))
+             */
           ]));
 }

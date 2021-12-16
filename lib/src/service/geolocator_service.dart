@@ -34,7 +34,7 @@ class GeolocatorService {
 
   void subscribeLocationChange(StreamSink<Location> stream) {
     _checkServiceStatus ??=
-        Timer.periodic(const Duration(seconds: 10), (timer) async {
+        Timer.periodic(const Duration(seconds: 30), (timer) async {
       try {
         var enabled = await serviceEnabled();
         if (!enabled) {

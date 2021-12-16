@@ -22,12 +22,19 @@ enum UserType { passenger, driver }
 
 class User {
   User(
-      {this.type = UserType.passenger,
-      required this.id,
+      {required this.id,
+      required this.type,
       required this.status,
       required this.name,
       required this.created,
       required this.updated});
+
+  User.empty()
+      : id = EqUser.sofia.index,
+        type = UserType.passenger,
+        name = EqUser.sofia.name,
+        created = DateTime.now(),
+        updated = DateTime.now();
 
   factory User.fromJson(Map<dynamic, dynamic> map) => User(
       id: map[_idCol],
@@ -50,11 +57,11 @@ class User {
   bool get isPassenger => type == UserType.passenger;
 
   int id;
-  UserType type = UserType.passenger;
+  UserType type;
   UserStatus status = UserStatus.ok;
   String name;
-  DateTime created = DateTime.now();
-  DateTime updated = DateTime.now();
+  DateTime created;
+  DateTime updated;
 
   static const _idCol = 'eqId';
   static const _typeCol = 'eqType';

@@ -1,6 +1,7 @@
 import 'package:equitare/src/bloc/application_bloc.dart';
 import 'package:equitare/src/bloc/search_bloc.dart';
 import 'package:equitare/src/models/user.dart';
+import 'package:equitare/src/service/globals.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:weather_icons/weather_icons.dart';
@@ -40,7 +41,7 @@ class Sidebar extends StatelessWidget {
                   visualDensity: const VisualDensity(
                       vertical: VisualDensity.minimumDensity),
                   value: user,
-                  groupValue: appBloc.user,
+                  groupValue: EqUser.values[Globals().user.id],
                   onChanged: appBloc.onSetUser,
                 ),
             ])),

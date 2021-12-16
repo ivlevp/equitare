@@ -1,7 +1,14 @@
+import 'package:equitare/src/models/user.dart';
+
 class Globals {
   factory Globals() => _globals;
-
   Globals._internal();
+
+  User get user => _user;
+  void setUser(User u) {
+    _user = u;
+  }
+
   static final Globals _globals = Globals._internal();
-  int userId = 0;
+  User _user = User.empty();
 }
