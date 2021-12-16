@@ -10,7 +10,7 @@ class RideDetails extends StatelessWidget {
       builder: (_, appBloc, __) => Center(
               child: FloatingActionButton(
             onPressed: () {
-              //appBloc.submitRide();
+              appBloc.submitRide();
             },
             child: const Icon(Icons.add),
           )));

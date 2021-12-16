@@ -43,7 +43,7 @@ class SearchBloc extends ChangeNotifier {
       suggestions =
           history = json.map((place) => Place.fromJson(place)).toList();
     } on Exception catch (e) {
-      developer.log('Failed to load history $e');
+      developer.log('Failed to load history', error: e);
     }
   }
 
@@ -73,7 +73,7 @@ class SearchBloc extends ChangeNotifier {
       suggestions =
           await _searchService.getAutocomplete(query, currentLocation);
     } on Exception catch (e) {
-      developer.log('Failed to request autocomplete query $e');
+      developer.log('Failed to request autocomplete query', error: e);
       if (!Get.isSnackbarOpen) {
         Get.snackbar('Error'.tr, 'Failed to process request.'.tr,
             icon: const Icon(Icons.error_outline, color: Colors.redAccent),
@@ -104,7 +104,7 @@ class SearchBloc extends ChangeNotifier {
 
       GetStorage().write('history', convert.jsonEncode(history));
     } on Exception catch (e) {
-      developer.log('Failed to request autocomplete query $e $history');
+      developer.log('Failed to request autocomplete query $history', error: e);
       Get.snackbar('Error'.tr, 'Failed to process request.'.tr,
           icon: const Icon(Icons.error_outline, color: Colors.redAccent),
           snackPosition: SnackPosition.BOTTOM);

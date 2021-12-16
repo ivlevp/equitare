@@ -1,5 +1,6 @@
 import 'package:equitare/src/bloc/application_bloc.dart';
 import 'package:equitare/src/bloc/search_bloc.dart';
+import 'package:equitare/src/models/user.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:weather_icons/weather_icons.dart';
@@ -10,51 +11,38 @@ class Sidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Consumer2<ApplicationBloc, SearchBloc>(
       builder: (_, appBloc, searchBloc, __) => SizedBox(
-          width: 200,
+          width: 150,
           child: Column(children: [
             const SizedBox(height: 50),
             BoxedIcon(appBloc.weather.icon(), size: 30),
             const SizedBox(height: 10),
             Text(appBloc.weather.description()),
+            const SizedBox(height: 10),
             const Divider(),
             Column(
               children: [
-                RadioListTile<SearchServices>(
-                  title: const Text('Google'),
-                  value: SearchServices.google,
-                  groupValue: searchBloc.searchService,
-                  onChanged: searchBloc.onSetSearchService,
-                  controlAffinity: ListTileControlAffinity.trailing,
-                ),
-                RadioListTile<SearchServices>(
-                  title: const Text('Yandex'),
-                  value: SearchServices.yandex,
-                  groupValue: searchBloc.searchService,
-                  onChanged: searchBloc.onSetSearchService,
-                  controlAffinity: ListTileControlAffinity.trailing,
-                ),
-                RadioListTile<SearchServices>(
-                  title: const Text('OpenStreetMap'),
-                  value: SearchServices.osm,
-                  groupValue: searchBloc.searchService,
-                  onChanged: searchBloc.onSetSearchService,
-                  controlAffinity: ListTileControlAffinity.trailing,
-                ),
-                RadioListTile<SearchServices>(
-                  title: const Text('MapBox'),
-                  value: SearchServices.mapbox,
-                  groupValue: searchBloc.searchService,
-                  onChanged: searchBloc.onSetSearchService,
-                  controlAffinity: ListTileControlAffinity.trailing,
-                ),
-                RadioListTile<SearchServices>(
-                  title: const Text('DaData'),
-                  value: SearchServices.dadata,
-                  groupValue: searchBloc.searchService,
-                  onChanged: searchBloc.onSetSearchService,
-                  controlAffinity: ListTileControlAffinity.trailing,
-                ),
+                for (var service in SearchServices.values)
+                  RadioListTile<SearchServices>(
+                    title: Text(service.name),
+                    value: service,
+                    groupValue: searchBloc.searchService,
+                    onChanged: searchBloc.onSetSearchService,
+                    controlAffinity: ListTileControlAffinity.trailing,
+                  ),
               ],
-            )
+            ),
+            const Divider(),
+            Flexible(
+                child: ListView(children: [
+              for (var user in EqUser.values)
+                RadioListTile<EqUser>(
+                  title: Text(user.name),
+                  visualDensity: const VisualDensity(
+                      vertical: VisualDensity.minimumDensity),
+                  value: user,
+                  groupValue: appBloc.user,
+                  onChanged: appBloc.onSetUser,
+                ),
+            ])),
           ])));
 }

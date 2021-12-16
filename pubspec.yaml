@@ -50,10 +50,12 @@ dependencies:
   volume_watcher: ^2.0.1
   weather: ^2.0.1
   weather_icons: ^3.0.0
+  backendless_sdk: ^7.1.7
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  test: ^1.17.12
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is

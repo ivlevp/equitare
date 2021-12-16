@@ -3,8 +3,11 @@ import 'dart:developer' as developer;
 
 import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/place.dart';
+import 'package:equitare/src/models/user.dart';
+import 'package:equitare/src/service/backendless_service.dart';
 import 'package:equitare/src/service/geo_math.dart';
 import 'package:equitare/src/service/geolocator_service.dart';
+import 'package:equitare/src/service/globals.dart';
 import 'package:equitare/src/service/weather_service.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -13,7 +16,11 @@ import 'package:sliding_up_panel/sliding_up_panel.dart';
 
 class ApplicationBloc with ChangeNotifier {
   ApplicationBloc(this._selectedPlace, this.currentLocation) {
+    user = EqUser.sofia;
     _selectedPlace.stream.listen(_goToPlace);
+    _passengerRides.stream.listen(onNewPassengerRide);
+
+    _databaseService = BackendlessService(passengerRides: _passengerRides.sink);
 
     currentLocation.stream.listen((location) {
       currentLocationValue = location;
@@ -25,7 +32,10 @@ class ApplicationBloc with ChangeNotifier {
 
   final _geolocatorService = GeolocatorService();
   final panelController = PanelController();
+  late BackendlessService _databaseService;
   final StreamController<Location> currentLocation;
+  final StreamController<PassengerRide> _passengerRides =
+      StreamController<PassengerRide>();
   final _mapController = Completer();
   final Set<Circle> circles = {};
   final Set<Polyline> polygons = {};
@@ -39,9 +49,10 @@ class ApplicationBloc with ChangeNotifier {
   bool _showPositionAfterMove = false;
   static const zoomHome = 16.0;
   bool hasShownGotoPlaceHint = false;
+  late EqUser user;
   var _volumeLevel = 0.0;
 
-  get currentLatLng => currentLocationValue!.isEmpty
+  LatLng get currentLatLng => currentLocationValue!.isEmpty
       ? const LatLng(0.0, 0.0)
       : GeoMath.latLng(currentLocationValue!);
 
@@ -144,20 +155,39 @@ class ApplicationBloc with ChangeNotifier {
     showPosition = true;
     notifyListeners();
     Get.snackbar('Hint'.tr, 'Enter where to.'.tr,
-        icon: const Icon(Icons.info_outline, color: Colors.greenAccent),
+        icon: const Icon(Icons.info_outlined, color: Colors.greenAccent),
         duration: const Duration(seconds: 7),
+        snackPosition: SnackPosition.BOTTOM);
+  }
+
+  void submitRide() {
+    final ride = PassengerRide(
+        userId: Globals().userId,
+        start: currentLocationValue!,
+        end: GeoMath.location(targetCircle!.center),
+        endRadius: targetCircle!.radius.round(),
+        date: DateTime.now().millisecondsSinceEpoch,
+        fromTime: DateTime.now().millisecondsSinceEpoch,
+        toTime: DateTime.now().millisecondsSinceEpoch,
+        price: 999);
+    _databaseService.setPassengerRide(ride);
+
+    if (panelController.isPanelOpen) panelController.close();
+
+    Get.snackbar('Info'.tr, 'Your ride request has been submitted.'.tr,
+        icon: const Icon(Icons.info_outlined, color: Colors.greenAccent),
         snackPosition: SnackPosition.BOTTOM);
   }
 
   void onMapTap(LatLng point) async {
     developer.log('onMapTap()');
-/*
+
     if (panelController.isPanelOpen) {
       panelController.close();
     } else {
       panelController.open();
     }
-*/
+
     final GoogleMapController controller = await _mapController.future;
     final visibleRegion = await controller.getVisibleRegion();
     final zoom = await controller.getZoomLevel();
@@ -224,5 +254,26 @@ class ApplicationBloc with ChangeNotifier {
     var oldV = _volumeLevel;
     _volumeLevel = v;
     if (v < oldV) throw Error();
+  }
+
+  void onNewPassengerRide(PassengerRide ride) {
+    var c = Circle(
+        circleId: const CircleId('ride'),
+        fillColor: Colors.purple.withOpacity(0.3),
+        strokeWidth: 1,
+        strokeColor: Colors.purple,
+        radius: ride.endRadius.toDouble(),
+        center: GeoMath.latLng(ride.end));
+    circles.clear();
+    circles.add(c);
+    if (targetCircle != null) circles.add(targetCircle!);
+    notifyListeners();
+  }
+
+  void onSetUser(EqUser? user) {
+    if (user == null) return;
+    this.user = user;
+    Globals().userId = user.index;
+    notifyListeners();
   }
 }
