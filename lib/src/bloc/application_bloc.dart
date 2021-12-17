@@ -61,9 +61,12 @@ class ApplicationBloc with ChangeNotifier {
   //bool showPosition = false;
   //bool _showPositionAfterMove = false;
   static const zoomHome = 16.0;
+  static const _minimalDistance = 1000.0;
   bool hasShownGotoPlaceHint = false;
   var _volumeLevel = 0.0;
 
+  VoidCallback? _afterCameraMove;
+  bool get canPlaceTargetCircle => markers.length == 1;
   String get _logSource => runtimeType.toString();
   LatLng get currentLatLng => currentLocationValue!.isEmpty
       ? const LatLng(0.0, 0.0)
@@ -124,7 +127,9 @@ class ApplicationBloc with ChangeNotifier {
     }
   }
 */
-  void _goToPlace(Place place) async {
+  void _goToPlace(Place place) {
+    _clearTarget();
+    notifyListeners();
     final targetLatLng = GeoMath.latLng(place.geometry.location);
     final distance = GeoMath.distance(
         currentLocationValue!.lat,
@@ -134,6 +139,8 @@ class ApplicationBloc with ChangeNotifier {
     developer.log(
         '_goToPlace("${place.name}" $targetLatLng distance=$distance)',
         name: _logSource);
+    if (distance < _minimalDistance) return;
+
     developer.log('viewport=${place.geometry.viewport.toJson()}',
         name: _logSource);
 
@@ -141,12 +148,12 @@ class ApplicationBloc with ChangeNotifier {
     if (placeWidth < 750.0) placeWidth = 750.0;
 
     final bound = GeoMath.bounds(targetLatLng, placeWidth / 2.0);
-    final mapController = await _mapController.future;
-    await mapController.animateCamera(CameraUpdate.newLatLngBounds(bound, 0.0));
+    final mapController = _mapController.future;
+    mapController.then((value) => value.animateCamera(CameraUpdate.newLatLngBounds(bound, 0.0)));
 
     //_showPositionAfterMove = showPosition = false;
     if (canPlaceTargetCircle) {
-      _afterCameraMove = await _recreateTargetCircle();
+      _afterCameraMove = _recreateTargetCircle;
     }
 
     notifyListeners();
@@ -228,16 +235,16 @@ class ApplicationBloc with ChangeNotifier {
   void onMapTap(LatLng point) async {
     developer.log('onMapTap()', name: _logSource);
 
+    if (GeoMath.distanceLatLng(point, currentLatLng) < _minimalDistance) return;
+
     if (!panelController.isPanelOpen && canPlaceTargetCircle) {
       //panelController.open();
     }
 
     if (canPlaceTargetCircle) {
-      _afterCameraMove = await _recreateTargetCircle();
+      _afterCameraMove = await _recreateTargetCircle(target: point);
     }
   }
-
-  bool get canPlaceTargetCircle => markers.length == 1;
 
   void _placeTargetCircle(LatLng point, {double radius = 275.0}) {
     assert(canPlaceTargetCircle);
@@ -263,8 +270,6 @@ class ApplicationBloc with ChangeNotifier {
 
   void onCameraMoveStarted() {}
 
-  VoidCallback? _afterCameraMove;
-
   void onCameraIdle() async {
     developer.log('onCameraIdle()', name: _logSource);
     /*
@@ -278,8 +283,8 @@ class ApplicationBloc with ChangeNotifier {
     _afterCameraMove?.call();
   }
 
-  Future<VoidCallback> _recreateTargetCircle() async {
-    developer.log('_recreateTargetCircle', name: _logSource);
+  Future<VoidCallback> _recreateTargetCircle({LatLng? target}) async {
+    developer.log('_recreateTargetCircle $target', name: _logSource);
     showAddRideButton = showDeleteRideButton = true;
 
     final GoogleMapController controller = await _mapController.future;
@@ -289,13 +294,15 @@ class ApplicationBloc with ChangeNotifier {
         visibleRegion.northeast.longitude,
         visibleRegion.northeast.latitude,
         visibleRegion.southwest.longitude);
+    var center = target ??
+        LatLng(
+            (visibleRegion.northeast.latitude +
+                    visibleRegion.southwest.latitude) /
+                2.0,
+            (visibleRegion.northeast.longitude +
+                    visibleRegion.southwest.longitude) /
+                2.0);
 
-    final center = LatLng(
-        (visibleRegion.northeast.latitude + visibleRegion.southwest.latitude) /
-            2.0,
-        (visibleRegion.northeast.longitude +
-                visibleRegion.southwest.longitude) /
-            2.0);
     _placeTargetCircle(center, radius: distance / 3);
     notifyListeners();
 

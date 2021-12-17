@@ -26,7 +26,7 @@ class SearchBloc extends ChangeNotifier {
         GetStorage().read('searchService') ?? SearchServices.google.name));
 
     _currentLocation.listen((location) {
-      developer.log('New location: $location');
+      developer.log('New location: $location', name: _logSource);
       if (currentLocation.isEmpty != location.isEmpty) {
         currentLocation = location;
         notifyListeners();
@@ -43,7 +43,7 @@ class SearchBloc extends ChangeNotifier {
       suggestions =
           history = json.map((place) => Place.fromJson(place)).toList();
     } on Exception catch (e) {
-      developer.log('Failed to load history', error: e);
+      developer.log('Failed to load history', name: _logSource, error: e);
     }
   }
 
@@ -54,6 +54,7 @@ class SearchBloc extends ChangeNotifier {
 
   bool isLoading = false;
   Location currentLocation = Location(lat: 0.0, lng: 0.0);
+  String get _logSource => runtimeType.toString();
 
   List<Place> suggestions = [];
   List<Place> history = [];
@@ -73,7 +74,7 @@ class SearchBloc extends ChangeNotifier {
       suggestions =
           await _searchService.getAutocomplete(query, currentLocation);
     } on Exception catch (e) {
-      developer.log('Failed to request autocomplete query', error: e);
+      developer.log('Failed to request autocomplete query', name: _logSource, error: e);
       if (!Get.isSnackbarOpen) {
         Get.snackbar('Error'.tr, 'Failed to process request.'.tr,
             icon: const Icon(Icons.error_outline, color: Colors.redAccent),
@@ -104,7 +105,7 @@ class SearchBloc extends ChangeNotifier {
 
       GetStorage().write('history', convert.jsonEncode(history));
     } on Exception catch (e) {
-      developer.log('Failed to request autocomplete query $history', error: e);
+      developer.log('Failed to request autocomplete query $history', name: _logSource, error: e);
       Get.snackbar('Error'.tr, 'Failed to process request.'.tr,
           icon: const Icon(Icons.error_outline, color: Colors.redAccent),
           snackPosition: SnackPosition.BOTTOM);

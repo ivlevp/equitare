@@ -7,6 +7,7 @@ import 'package:location/location.dart' as service;
 
 class GeolocatorService {
   final service.Location location = service.Location();
+  String get _logSource => runtimeType.toString();
   Timer? _checkServiceStatus;
 
   Future<Location> getCurrentLocation() async {
@@ -44,7 +45,7 @@ class GeolocatorService {
         var data = await location.getLocation();
         stream.add(Location(lat: data.latitude!, lng: data.longitude!));
       } on Exception catch (e) {
-        developer.log('Geolocator error', error: e);
+        developer.log('Geolocator error', name: _logSource, error: e);
         stream.add(Location.empty());
       }
     });
