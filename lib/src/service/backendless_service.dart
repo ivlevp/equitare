@@ -148,4 +148,19 @@ class BackendlessService {
           name: _logSource, error: e);
     }
   }
+
+  void deleteAllPassengerRides(int userId) async {
+    try {
+      await Backendless.data
+          .of(_rideTable)
+          .remove(whereClause: 'userId=$userId')
+          .then((response) {
+        developer.log(
+            'All passenger rides deleted $response for user $userId', name: _logSource);
+      });
+    } on Exception catch (e) {
+      developer.log('Failed to delete all passenger rides for user $userId',
+          name: _logSource, error: e);
+    }
+  }
 }

@@ -48,7 +48,7 @@ class HomeScreen extends StatelessWidget {
               if (appBloc.showAddRideButton)
                 FloatingActionButton(
                   child: const Icon(Icons.check_outlined),
-                  onPressed: appBloc.addRide,
+                  onPressed: appBloc.onAddRide,
                   heroTag: null,
                 ),
               if (appBloc.showDeleteRideButton)
@@ -58,7 +58,7 @@ class HomeScreen extends StatelessWidget {
               if (appBloc.showDeleteRideButton)
                 FloatingActionButton(
                   child: const Icon(Icons.delete),
-                  onPressed: appBloc.deleteRide,
+                  onPressed: appBloc.onDeleteRide,
                   heroTag: null,
                 ),
             ]),

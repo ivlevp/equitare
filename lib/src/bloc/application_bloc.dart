@@ -358,14 +358,19 @@ class ApplicationBloc with ChangeNotifier {
 
   void _loadDriverMap() {}
 
-  void deleteRide() {
+  void onDeleteRide() {
     _clearAll();
     notifyListeners();
   }
 
-  void addRide() {
+  void onAddRide() {
     showAddRideButton = false;
     submitRide();
     notifyListeners();
+  }
+
+  void onResetUser(int userId) {
+    developer.log('onResetUser($userId)', name: _logSource);
+    _databaseService.deleteAllPassengerRides(userId);
   }
 }
