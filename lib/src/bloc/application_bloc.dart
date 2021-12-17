@@ -58,8 +58,6 @@ class ApplicationBloc with ChangeNotifier {
   bool passenger = true;
   bool showDeleteRideButton = false;
   bool showAddRideButton = false;
-  //bool showPosition = false;
-  //bool _showPositionAfterMove = false;
   static const zoomHome = 16.0;
   static const _minimalDistance = 1000.0;
   bool hasShownGotoPlaceHint = false;
@@ -128,8 +126,8 @@ class ApplicationBloc with ChangeNotifier {
   }
 */
   void _goToPlace(Place place) {
-    _clearTarget();
-    notifyListeners();
+    _clearAll();
+
     final targetLatLng = GeoMath.latLng(place.geometry.location);
     final distance = GeoMath.distance(
         currentLocationValue!.lat,
@@ -148,10 +146,9 @@ class ApplicationBloc with ChangeNotifier {
     if (placeWidth < 750.0) placeWidth = 750.0;
 
     final bound = GeoMath.bounds(targetLatLng, placeWidth / 2.0);
-    final mapController = _mapController.future;
-    mapController.then((value) => value.animateCamera(CameraUpdate.newLatLngBounds(bound, 0.0)));
+    _mapController.future.then((value) =>
+        value.animateCamera(CameraUpdate.newLatLngBounds(bound, 0.0)));
 
-    //_showPositionAfterMove = showPosition = false;
     if (canPlaceTargetCircle) {
       _afterCameraMove = _recreateTargetCircle;
     }
@@ -167,19 +164,21 @@ class ApplicationBloc with ChangeNotifier {
     }
   }
 
-  void goHome() async {
+  void goHome() {
     developer.log('goHome()', name: _logSource);
     panelController.close();
-    //_showPositionAfterMove = true;
-    final controller = await _mapController.future;
-    await controller.animateCamera(CameraUpdate.newCameraPosition(
-        CameraPosition(target: currentLatLng, zoom: zoomHome)));
+    if (showAddRideButton) {
+      _clearAll();
+      notifyListeners();
+    }
+    _mapController.future.then((value) => value.animateCamera(
+        CameraUpdate.newCameraPosition(
+            CameraPosition(target: currentLatLng, zoom: zoomHome))));
   }
 
   void onMapCreated(GoogleMapController controller) {
     developer.log('onMapCreated()', name: _logSource);
     _mapController.complete(controller);
-    //showPosition = true;
     if (!currentLocationValue?.isEmpty) {
       markers.add(
           Marker(markerId: const MarkerId('home'), position: currentLatLng));
@@ -192,7 +191,7 @@ class ApplicationBloc with ChangeNotifier {
         snackPosition: SnackPosition.BOTTOM);
   }
 
-  void submitRide() async {
+  void submitRide() {
     final ride = PassengerRide(
         userId: Globals().user.id,
         userType: Globals().user.type.index,
@@ -222,10 +221,11 @@ class ApplicationBloc with ChangeNotifier {
         color: Colors.red,
         points: [currentLatLng, targetCircle!.center]));
 
-    final mapController = await _mapController.future;
-    await mapController.animateCamera(CameraUpdate.newLatLngBounds(
-        GeoMath.boundsFromLatLngList(markers.map((e) => e.position).toList()),
-        100));
+    _mapController.future.then((value) => value.animateCamera(
+        CameraUpdate.newLatLngBounds(
+            GeoMath.boundsFromLatLngList(
+                markers.map((e) => e.position).toList()),
+            100)));
 
     Get.snackbar('Info'.tr, 'Your ride request has been submitted.'.tr,
         icon: const Icon(Icons.info_outlined, color: Colors.greenAccent),
@@ -259,31 +259,26 @@ class ApplicationBloc with ChangeNotifier {
     circles.add(targetCircle!);
   }
 
-  void _clearTarget() {
+  void _clearTargetSelection() {
     showAddRideButton = showDeleteRideButton = false;
-    _afterCameraMove = null;
-    targetCircle = null;
+    targetCircle = _afterCameraMove = null;
+    circles.clear();
+  }
+
+  void _clearAll() {
+    _clearTargetSelection();
     markers.removeWhere((element) => element.markerId.value == 'target');
     polylines.clear();
-    circles.clear();
   }
 
   void onCameraMoveStarted() {}
 
-  void onCameraIdle() async {
+  void onCameraIdle() {
     developer.log('onCameraIdle()', name: _logSource);
-    /*
-    if (_showPositionAfterMove) {
-      _showPositionAfterMove = false;
-      showPosition = true;
-      notifyListeners();
-      return;
-    }
-    */
     _afterCameraMove?.call();
   }
 
-  Future<VoidCallback> _recreateTargetCircle({LatLng? target}) async {
+  Future<VoidCallback?> _recreateTargetCircle({LatLng? target}) async {
     developer.log('_recreateTargetCircle $target', name: _logSource);
     showAddRideButton = showDeleteRideButton = true;
 
@@ -294,6 +289,7 @@ class ApplicationBloc with ChangeNotifier {
         visibleRegion.northeast.longitude,
         visibleRegion.northeast.latitude,
         visibleRegion.southwest.longitude);
+
     var center = target ??
         LatLng(
             (visibleRegion.northeast.latitude +
@@ -303,7 +299,15 @@ class ApplicationBloc with ChangeNotifier {
                     visibleRegion.southwest.longitude) /
                 2.0);
 
-    _placeTargetCircle(center, radius: distance / 3);
+    var radius = distance / 3;
+
+    if (GeoMath.distanceLatLng(currentLatLng, center) < _minimalDistance + radius) {
+      _clearAll();
+      notifyListeners();
+      return null;
+    }
+
+    _placeTargetCircle(center, radius: radius);
     notifyListeners();
 
     return _recreateTargetCircle;
@@ -342,8 +346,8 @@ class ApplicationBloc with ChangeNotifier {
 
     GetStorage().write('user', Globals().user);
 
-    _clearTarget();
-    if (panelController.isPanelOpen) panelController.close();
+    _clearAll();
+    panelController.close();
 
     if (Globals().user.isDriver) {
       _loadDriverMap();
@@ -355,7 +359,7 @@ class ApplicationBloc with ChangeNotifier {
   void _loadDriverMap() {}
 
   void deleteRide() {
-    _clearTarget();
+    _clearAll();
     notifyListeners();
   }
 
