@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:developer' as developer;
+import 'dart:math';
 
 import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/place.dart';
@@ -60,6 +61,7 @@ class ApplicationBloc with ChangeNotifier {
   bool showAddRideButton = false;
   static const zoomHome = 16.0;
   static const _minimalDistance = 1000.0;
+  static const _homeMarker = 'home';
   bool hasShownGotoPlaceHint = false;
   var _volumeLevel = 0.0;
 
@@ -180,8 +182,8 @@ class ApplicationBloc with ChangeNotifier {
     developer.log('onMapCreated()', name: _logSource);
     _mapController.complete(controller);
     if (!currentLocationValue?.isEmpty) {
-      markers.add(
-          Marker(markerId: const MarkerId('home'), position: currentLatLng));
+      markers.add(Marker(
+          markerId: const MarkerId(_homeMarker), position: currentLatLng));
     }
 
     notifyListeners();
@@ -201,7 +203,7 @@ class ApplicationBloc with ChangeNotifier {
         date: DateTime.now().millisecondsSinceEpoch,
         fromTime: DateTime.now().millisecondsSinceEpoch,
         toTime: DateTime.now().millisecondsSinceEpoch,
-        price: 999);
+        price: Random().nextInt(500));
 
     _databaseService.setPassengerRide(ride);
 
@@ -210,7 +212,7 @@ class ApplicationBloc with ChangeNotifier {
     _afterCameraMove = null;
     markers.clear();
     markers.addAll([
-      Marker(markerId: const MarkerId('home'), position: currentLatLng),
+      Marker(markerId: const MarkerId(_homeMarker), position: currentLatLng),
       Marker(
           markerId: const MarkerId('target'), position: targetCircle!.center),
     ]);
@@ -267,7 +269,7 @@ class ApplicationBloc with ChangeNotifier {
 
   void _clearAll() {
     _clearTargetSelection();
-    markers.removeWhere((element) => element.markerId.value == 'target');
+    markers.removeWhere((element) => element.markerId.value != _homeMarker);
     polylines.clear();
   }
 
@@ -301,7 +303,8 @@ class ApplicationBloc with ChangeNotifier {
 
     var radius = distance / 3;
 
-    if (GeoMath.distanceLatLng(currentLatLng, center) < _minimalDistance + radius) {
+    if (GeoMath.distanceLatLng(currentLatLng, center) <
+        _minimalDistance + radius) {
       _clearAll();
       notifyListeners();
       return null;
@@ -353,10 +356,48 @@ class ApplicationBloc with ChangeNotifier {
       _loadDriverMap();
     }
 
+    Get.back();
     notifyListeners();
   }
 
-  void _loadDriverMap() {}
+  void _loadDriverMap() async {
+    List<PassengerRide> rides =
+        await _databaseService.getPassengerRides(Globals().user.id);
+    List<LatLng> bounds = [];
+    for (var ride in rides) {
+      var start = GeoMath.latLng(ride.fromLoc);
+      var stop = GeoMath.latLng(ride.toLoc);
+      bounds.addAll([start, stop]);
+      markers.addAll([
+        Marker(markerId: MarkerId('userFrom${ride.userId}'), position: start),
+        Marker(
+            markerId: MarkerId('userTo${ride.userId}'),
+            position: stop,
+            infoWindow: InfoWindow(title: 'Цена: ${ride.price}'))
+      ]);
+
+      polylines.add(Polyline(
+          polylineId: PolylineId('ride${ride.userId}'),
+          width: 2,
+          geodesic: true,
+          color: Colors.red,
+          points: [start, stop]));
+
+      circles.add(Circle(
+          circleId: CircleId('target${ride.userId}'),
+          fillColor: Colors.purple.withOpacity(0.3),
+          strokeWidth: 1,
+          strokeColor: Colors.purple,
+          radius: ride.endRadius.toDouble(),
+          center: stop));
+    }
+    if (bounds.isNotEmpty) {
+      _mapController.future.then((value) => value.animateCamera(
+          CameraUpdate.newLatLngBounds(
+              GeoMath.boundsFromLatLngList(bounds), 100)));
+      notifyListeners();
+    }
+  }
 
   void onDeleteRide() {
     _clearAll();
@@ -369,8 +410,8 @@ class ApplicationBloc with ChangeNotifier {
     notifyListeners();
   }
 
-  void onResetUser(int userId) {
-    developer.log('onResetUser($userId)', name: _logSource);
+  void onResetUserData(int userId) {
+    developer.log('onResetUserData($userId)', name: _logSource);
     _databaseService.deleteAllPassengerRides(userId);
   }
 }

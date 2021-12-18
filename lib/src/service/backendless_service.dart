@@ -5,10 +5,14 @@ import 'dart:developer' as developer;
 import 'package:backendless_sdk/backendless_sdk.dart';
 import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/user.dart' as eq;
+import 'package:equitare/src/models/user.dart';
+
+enum RideStatus { inactive, active }
 
 class PassengerRide {
   const PassengerRide(
-      {required this.userId,
+      {this.status = RideStatus.active,
+      required this.userId,
       required this.userType,
       required this.fromLoc,
       required this.toLoc,
@@ -19,17 +23,19 @@ class PassengerRide {
       required this.price});
 
   factory PassengerRide.fromJson(Map ride) => PassengerRide(
+      status: RideStatus.values[ride['status']],
       userId: ride['userId'],
       userType: ride['userType'],
       fromLoc: Location.fromJson(convert.jsonDecode(ride['fromLoc'])),
       toLoc: Location.fromJson(convert.jsonDecode(ride['toLoc'])),
       endRadius: ride['endRadius'],
-      date: ride['date'],
-      fromTime: ride['fromTime'],
-      toTime: ride['toTime'],
+      date: (ride['date'] as double).toInt(),
+      fromTime: (ride['fromTime'] as double).toInt(),
+      toTime: (ride['toTime'] as double).toInt(),
       price: ride['price']);
 
   Map toJson() => {
+        'status': status.index,
         'userId': userId,
         'userType': userType,
         'fromLoc': convert.jsonEncode(fromLoc.toJson()),
@@ -44,6 +50,7 @@ class PassengerRide {
   @override
   String toString() => convert.jsonEncode(toJson());
 
+  final RideStatus status;
   final int id = 0;
   final int userId;
   final int userType;
@@ -155,12 +162,27 @@ class BackendlessService {
           .of(_rideTable)
           .remove(whereClause: 'userId=$userId')
           .then((response) {
-        developer.log(
-            'All passenger rides deleted $response for user $userId', name: _logSource);
+        developer.log('All passenger rides deleted $response for user $userId',
+            name: _logSource);
       });
     } on Exception catch (e) {
       developer.log('Failed to delete all passenger rides for user $userId',
           name: _logSource, error: e);
     }
+  }
+
+  Future<List<PassengerRide>> getPassengerRides(int userId) async {
+    DataQueryBuilder queryBuilder = DataQueryBuilder()
+      ..whereClause = 'userType=${UserType.passenger.index}';
+
+    try {
+      var list = await Backendless.data.of(_rideTable).find(queryBuilder);
+      if (list == null) return [];
+      return list.map((e) => PassengerRide.fromJson(e!)).toList();
+    } on Exception catch (e) {
+      developer.log('Failed to load passenger rides for user $userId',
+          name: _logSource, error: e);
+    }
+    return [];
   }
 }

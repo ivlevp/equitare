@@ -50,7 +50,7 @@ class Sidebar extends StatelessWidget {
                   SizedBox(
                       width: 50,
                       child: TextButton(
-                          onPressed: () => appBloc.onResetUser(user.index),
+                          onPressed: () => appBloc.onResetUserData(user.index),
                           child: const Icon(Icons.delete, color: Colors.red)))
                 ])
             ])),

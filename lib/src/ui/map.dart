@@ -14,7 +14,7 @@ class Map extends StatelessWidget {
               onCameraIdle: appBloc.onCameraIdle,
               onCameraMoveStarted: appBloc.onCameraMoveStarted,
               onTap: appBloc.onMapTap,
-              myLocationEnabled: true,
+              myLocationEnabled: false,
               myLocationButtonEnabled: false,
               zoomControlsEnabled: true,
               markers: appBloc.markers,
