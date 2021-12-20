@@ -11,6 +11,7 @@ class EqTranslations extends Translations {
           'Failed to process request.': 'Невозможно обработать запрос.',
           'Where to?': 'Куда?',
           'Hint': 'Подсказка',
+          'Too close to origin.': 'Слишком близко.',
           'Tap on map to change circle position.':
               'Нажмите на карту, чтобы изменить позицию круга. Это область доставки.',
           'Enter where to.':

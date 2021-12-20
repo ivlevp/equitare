@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:random_color/random_color.dart';
 import 'package:sliding_up_panel/sliding_up_panel.dart';
 
 class ApplicationBloc with ChangeNotifier {
@@ -59,6 +60,7 @@ class ApplicationBloc with ChangeNotifier {
   bool passenger = true;
   bool showDeleteRideButton = false;
   bool showAddRideButton = false;
+  static const _showHints = false;
   static const zoomHome = 16.0;
   static const _minimalDistance = 1000.0;
   static const _homeMarker = 'home';
@@ -157,7 +159,7 @@ class ApplicationBloc with ChangeNotifier {
 
     notifyListeners();
 
-    if (!hasShownGotoPlaceHint) {
+    if (!hasShownGotoPlaceHint && _showHints) {
       hasShownGotoPlaceHint = true;
       Get.snackbar('Hint'.tr, 'Tap on map to change circle position.'.tr,
           icon: const Icon(Icons.info_outline, color: Colors.greenAccent),
@@ -187,10 +189,12 @@ class ApplicationBloc with ChangeNotifier {
     }
 
     notifyListeners();
-    Get.snackbar('Hint'.tr, 'Enter where to.'.tr,
-        icon: const Icon(Icons.info_outlined, color: Colors.greenAccent),
-        duration: const Duration(seconds: 7),
-        snackPosition: SnackPosition.BOTTOM);
+    if (_showHints) {
+      Get.snackbar('Hint'.tr, 'Enter where to.'.tr,
+          icon: const Icon(Icons.info_outlined, color: Colors.greenAccent),
+          duration: const Duration(seconds: 7),
+          snackPosition: SnackPosition.BOTTOM);
+    }
   }
 
   void submitRide() {
@@ -216,12 +220,14 @@ class ApplicationBloc with ChangeNotifier {
       Marker(
           markerId: const MarkerId('target'), position: targetCircle!.center),
     ]);
+
     polylines.add(Polyline(
         polylineId: const PolylineId('ride'),
         width: 2,
         geodesic: true,
         color: Colors.red,
-        points: [currentLatLng, targetCircle!.center]));
+        points:
+            GeoMath.buildQuadraticBezier(currentLatLng, targetCircle!.center)));
 
     _mapController.future.then((value) => value.animateCamera(
         CameraUpdate.newLatLngBounds(
@@ -229,15 +235,24 @@ class ApplicationBloc with ChangeNotifier {
                 markers.map((e) => e.position).toList()),
             100)));
 
-    Get.snackbar('Info'.tr, 'Your ride request has been submitted.'.tr,
-        icon: const Icon(Icons.info_outlined, color: Colors.greenAccent),
-        snackPosition: SnackPosition.BOTTOM);
+    if (_showHints) {
+      Get.snackbar('Info'.tr, 'Your ride request has been submitted.'.tr,
+          icon: const Icon(Icons.info_outlined, color: Colors.greenAccent),
+          snackPosition: SnackPosition.BOTTOM);
+    }
   }
 
   void onMapTap(LatLng point) async {
     developer.log('onMapTap()', name: _logSource);
 
-    if (GeoMath.distanceLatLng(point, currentLatLng) < _minimalDistance) return;
+    if (GeoMath.distanceLatLng(point, currentLatLng) < _minimalDistance && !Get.isSnackbarOpen) {
+      Get.snackbar('Hint'.tr, 'Too close to origin.'.tr,
+          icon: const Icon(Icons.info_outline, color: Colors.greenAccent),
+          duration: const Duration(seconds: 1),
+          snackPosition: SnackPosition.BOTTOM);
+
+      return;
+    }
 
     if (!panelController.isPanelOpen && canPlaceTargetCircle) {
       //panelController.open();
@@ -354,15 +369,26 @@ class ApplicationBloc with ChangeNotifier {
 
     if (Globals().user.isDriver) {
       _loadDriverMap();
+    } else {
+      _loadPassengerMap();
     }
 
     Get.back();
     notifyListeners();
   }
 
-  void _loadDriverMap() async {
+  void _loadPassengerMap() async {
     List<PassengerRide> rides =
-        await _databaseService.getPassengerRides(Globals().user.id);
+        await _databaseService.getUserRides(Globals().user.id);
+    _loadRides(rides);
+  }
+
+  void _loadDriverMap() async {
+    List<PassengerRide> rides = await _databaseService.getAllPassengerRides();
+    _loadRides(rides);
+  }
+
+  void _loadRides(List<PassengerRide> rides) {
     List<LatLng> bounds = [];
     for (var ride in rides) {
       var start = GeoMath.latLng(ride.fromLoc);
@@ -380,8 +406,9 @@ class ApplicationBloc with ChangeNotifier {
           polylineId: PolylineId('ride${ride.userId}'),
           width: 2,
           geodesic: true,
-          color: Colors.red,
-          points: [start, stop]));
+          color:
+              RandomColor().randomColor(colorBrightness: ColorBrightness.dark),
+          points: GeoMath.buildQuadraticBezier(start, stop)));
 
       circles.add(Circle(
           circleId: CircleId('target${ride.userId}'),
@@ -395,6 +422,7 @@ class ApplicationBloc with ChangeNotifier {
       _mapController.future.then((value) => value.animateCamera(
           CameraUpdate.newLatLngBounds(
               GeoMath.boundsFromLatLngList(bounds), 100)));
+      showDeleteRideButton = true;
       notifyListeners();
     }
   }

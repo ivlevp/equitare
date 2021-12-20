@@ -90,14 +90,16 @@ class BackendlessService {
     }
   }
 
-  Future<bool> _ifTableExists(String name) async =>
-      Backendless.data.of(name).findFirst().then((response) {
-        developer.log('Table "$name" $response', name: _logSource);
-        return true;
-      }).catchError((_) {
-        developer.log('Table "$name" does not exist', name: _logSource);
-        return false;
-      });
+  Future<bool> _ifTableExists(String name) async {
+    try {
+      await Backendless.data.of(name).findFirst();
+      developer.log('Table "$name" exists', name: _logSource);
+      return true;
+    } on Exception catch (e) {
+      developer.log('Table "$name" does not exist', error: e, name: _logSource);
+      return false;
+    }
+  }
 
   void _saveUsers() async {
     for (var user in eq.EqUser.values) {
@@ -111,11 +113,12 @@ class BackendlessService {
           created: DateTime.now(),
           updated: DateTime.now());
       developer.log('Creating user ${u.toJson()}', name: _logSource);
-      await Backendless.data.of(_userTable).save(u.toJson()).then((response) {
-        developer.log('User created $response', name: _logSource);
-      }).catchError((e) {
+      try {
+        await Backendless.data.of(_userTable).save(u.toJson());
+        developer.log('User created', name: _logSource);
+      } on Exception catch (e) {
         developer.log('Failed to save user $user', name: _logSource, error: e);
-      });
+      }
     }
   }
 
@@ -171,16 +174,27 @@ class BackendlessService {
     }
   }
 
-  Future<List<PassengerRide>> getPassengerRides(int userId) async {
+  Future<List<PassengerRide>> getAllPassengerRides() async {
     DataQueryBuilder queryBuilder = DataQueryBuilder()
       ..whereClause = 'userType=${UserType.passenger.index}';
 
+    return await _getRides(queryBuilder);
+  }
+
+  Future<List<PassengerRide>> getUserRides(int userId) async {
+    DataQueryBuilder queryBuilder = DataQueryBuilder()
+      ..whereClause = 'userId=$userId';
+
+    return await _getRides(queryBuilder);
+  }
+
+  Future<List<PassengerRide>> _getRides(DataQueryBuilder queryBuilder) async {
     try {
       var list = await Backendless.data.of(_rideTable).find(queryBuilder);
       if (list == null) return [];
       return list.map((e) => PassengerRide.fromJson(e!)).toList();
     } on Exception catch (e) {
-      developer.log('Failed to load passenger rides for user $userId',
+      developer.log('Failed to load passenger rides',
           name: _logSource, error: e);
     }
     return [];

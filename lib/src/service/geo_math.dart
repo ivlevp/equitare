@@ -1,14 +1,46 @@
 import 'dart:math' as math;
-import 'dart:math';
 
+import 'package:bezier/bezier.dart';
 import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/viewport.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:vector_math/vector_math.dart' as vector;
 
 class GeoMath {
   static const equatorRadius = 6378137.0;
   static double degToRadian(double deg) => deg * (math.pi / 180.0);
   static double radianToDeg(double rad) => rad * (180.0 / math.pi);
+
+  static LatLng _deviationCenter(LatLng p1, LatLng p2) {
+    final xs = (p1.longitude + p2.longitude) / 2.0;
+    final ys = (p1.latitude + p2.latitude) / 2.0;
+    final x0 = p1.longitude;
+    final y0 = p1.latitude;
+    final phi = -(10 + math.Random().nextInt(25)) * math.pi / 180;
+    final cosPhi = math.cos(phi);
+    final sinPhi = math.sin(phi);
+
+    final xs_ = (xs - x0) * cosPhi - (ys - y0) * sinPhi + x0;
+    final ys_ = (xs - x0) * sinPhi + (ys - y0) * cosPhi + y0;
+
+    return LatLng(ys_, xs_);
+  }
+
+  static List<LatLng> buildQuadraticBezier(LatLng start, LatLng end) {
+    final center = _deviationCenter(start, end);
+    final quadraticCurve = QuadraticBezier([
+      vector.Vector2(start.latitude, start.longitude),
+      vector.Vector2(center.latitude, center.longitude),
+      vector.Vector2(end.latitude, end.longitude)
+    ]);
+
+    List<LatLng> points = List.generate(10, (index) {
+      final p = quadraticCurve.pointAt(index / 9);
+      return LatLng(p.x, p.y);
+    });
+
+    return points;
+  }
 
   static LatLng latLng(Location l) => LatLng(l.lat, l.lng);
   static Location location(LatLng l) =>
@@ -63,7 +95,7 @@ class GeoMath {
     return LatLng(radianToDeg(lat2), radianToDeg(lng2));
   }
 
-  static double viewportWidth(Viewport vp) => min(
+  static double viewportWidth(Viewport vp) => math.min(
       distance(vp.northeast.lat, vp.northeast.lng, vp.southwest.lat,
           vp.northeast.lng),
       distance(vp.northeast.lat, vp.northeast.lng, vp.northeast.lat,
