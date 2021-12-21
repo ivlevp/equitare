@@ -9,6 +9,7 @@ import 'package:equitare/src/service/backendless_service.dart';
 import 'package:equitare/src/service/geo_math.dart';
 import 'package:equitare/src/service/geolocator_service.dart';
 import 'package:equitare/src/service/globals.dart';
+import 'package:equitare/src/service/map_service.dart';
 import 'package:equitare/src/service/weather_service.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -49,9 +50,7 @@ class ApplicationBloc with ChangeNotifier {
       StreamController<PassengerRide>();
   final Completer<GoogleMapController> _mapController =
       Completer<GoogleMapController>();
-  final Set<Circle> circles = {};
-  final Set<Marker> markers = {};
-  final Set<Polyline> polylines = {};
+  final MapService mapService = MapService();
   final StreamController<Place> _selectedPlace;
   final WeatherService weather = WeatherService();
 
@@ -63,12 +62,11 @@ class ApplicationBloc with ChangeNotifier {
   static const _showHints = false;
   static const zoomHome = 16.0;
   static const _minimalDistance = 1000.0;
-  static const _homeMarker = 'home';
   bool hasShownGotoPlaceHint = false;
   var _volumeLevel = 0.0;
 
   VoidCallback? _afterCameraMove;
-  bool get canPlaceTargetCircle => markers.length == 1;
+  bool get canPlaceTargetCircle => mapService.markers.length == 1;
   String get _logSource => runtimeType.toString();
   LatLng get currentLatLng => currentLocationValue!.isEmpty
       ? const LatLng(0.0, 0.0)
@@ -183,9 +181,9 @@ class ApplicationBloc with ChangeNotifier {
   void onMapCreated(GoogleMapController controller) {
     developer.log('onMapCreated()', name: _logSource);
     _mapController.complete(controller);
+    //mapService.init(controller.mapId, _updateMarkers);
     if (!currentLocationValue?.isEmpty) {
-      markers.add(Marker(
-          markerId: const MarkerId(_homeMarker), position: currentLatLng));
+      mapService.addHomeMarker(currentLatLng);
     }
 
     notifyListeners();
@@ -214,25 +212,15 @@ class ApplicationBloc with ChangeNotifier {
     if (panelController.isPanelOpen) panelController.close();
 
     _afterCameraMove = null;
-    markers.clear();
-    markers.addAll([
-      Marker(markerId: const MarkerId(_homeMarker), position: currentLatLng),
-      Marker(
-          markerId: const MarkerId('target'), position: targetCircle!.center),
-    ]);
-
-    polylines.add(Polyline(
-        polylineId: const PolylineId('ride'),
-        width: 2,
-        geodesic: true,
-        color: Colors.red,
-        points:
-            GeoMath.buildQuadraticBezier(currentLatLng, targetCircle!.center)));
+    mapService.markers.clear();
+    mapService.addHomeMarker(currentLatLng);
+    mapService.addTargetMarker(targetCircle!.center);
+    mapService.addPolyline(currentLatLng, targetCircle!.center);
 
     _mapController.future.then((value) => value.animateCamera(
         CameraUpdate.newLatLngBounds(
             GeoMath.boundsFromLatLngList(
-                markers.map((e) => e.position).toList()),
+                mapService.markers.map((e) => e.position).toList()),
             100)));
 
     if (_showHints) {
@@ -245,7 +233,8 @@ class ApplicationBloc with ChangeNotifier {
   void onMapTap(LatLng point) async {
     developer.log('onMapTap()', name: _logSource);
 
-    if (GeoMath.distanceLatLng(point, currentLatLng) < _minimalDistance && !Get.isSnackbarOpen) {
+    if (GeoMath.distanceLatLng(point, currentLatLng) < _minimalDistance &&
+        !Get.isSnackbarOpen) {
       Get.snackbar('Hint'.tr, 'Too close to origin.'.tr,
           icon: const Icon(Icons.info_outline, color: Colors.greenAccent),
           duration: const Duration(seconds: 1),
@@ -272,27 +261,31 @@ class ApplicationBloc with ChangeNotifier {
         strokeColor: Colors.blue,
         radius: radius,
         center: point);
-    circles.clear();
-    circles.add(targetCircle!);
+    mapService.circles.clear();
+    mapService.circles.add(targetCircle!);
   }
 
   void _clearTargetSelection() {
     showAddRideButton = showDeleteRideButton = false;
     targetCircle = _afterCameraMove = null;
-    circles.clear();
+    mapService.circles.clear();
   }
 
   void _clearAll() {
     _clearTargetSelection();
-    markers.removeWhere((element) => element.markerId.value != _homeMarker);
-    polylines.clear();
+    mapService.clearAll();
   }
 
   void onCameraMoveStarted() {}
 
+  void onCameraMove(CameraPosition position) {
+    mapService.onCameraMove(position);
+  }
+
   void onCameraIdle() {
     developer.log('onCameraIdle()', name: _logSource);
     _afterCameraMove?.call();
+    mapService.onCameraIdle();
   }
 
   Future<VoidCallback?> _recreateTargetCircle({LatLng? target}) async {
@@ -345,9 +338,9 @@ class ApplicationBloc with ChangeNotifier {
         strokeColor: Colors.purple,
         radius: ride.endRadius.toDouble(),
         center: GeoMath.latLng(ride.toLoc));
-    circles.clear();
-    circles.add(c);
-    if (targetCircle != null) circles.add(targetCircle!);
+    mapService.circles.clear();
+    mapService.circles.add(c);
+    if (targetCircle != null) mapService.circles.add(targetCircle!);
     notifyListeners();
   }
 
@@ -391,10 +384,11 @@ class ApplicationBloc with ChangeNotifier {
   void _loadRides(List<PassengerRide> rides) {
     List<LatLng> bounds = [];
     for (var ride in rides) {
-      var start = GeoMath.latLng(ride.fromLoc);
-      var stop = GeoMath.latLng(ride.toLoc);
+      final start = GeoMath.latLng(ride.fromLoc);
+      final stop = GeoMath.latLng(ride.toLoc);
       bounds.addAll([start, stop]);
-      markers.addAll([
+
+      mapService.markers.addAll([
         Marker(markerId: MarkerId('userFrom${ride.userId}'), position: start),
         Marker(
             markerId: MarkerId('userTo${ride.userId}'),
@@ -402,7 +396,7 @@ class ApplicationBloc with ChangeNotifier {
             infoWindow: InfoWindow(title: 'Цена: ${ride.price}'))
       ]);
 
-      polylines.add(Polyline(
+      mapService.polylines.add(Polyline(
           polylineId: PolylineId('ride${ride.userId}'),
           width: 2,
           geodesic: true,
@@ -410,7 +404,7 @@ class ApplicationBloc with ChangeNotifier {
               RandomColor().randomColor(colorBrightness: ColorBrightness.dark),
           points: GeoMath.buildQuadraticBezier(start, stop)));
 
-      circles.add(Circle(
+      mapService.circles.add(Circle(
           circleId: CircleId('target${ride.userId}'),
           fillColor: Colors.purple.withOpacity(0.3),
           strokeWidth: 1,
