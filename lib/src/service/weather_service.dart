@@ -10,28 +10,34 @@ import 'package:weather_icons/weather_icons.dart';
 class WeatherService {
   final WeatherFactory wf = WeatherFactory('9c788130902eff3656a80582bbc7f496',
       language: Language.RUSSIAN);
-  Weather? forecast;
+  Weather? _forecast;
 
   void init(Location location) async {
-    if (!location.isEmpty && forecast == null) {
-      forecast = await wf.currentWeatherByLocation(location.lat, location.lng);
+    if (!location.isEmpty && _forecast == null) {
+      try {
+        _forecast =
+            await wf.currentWeatherByLocation(location.lat, location.lng);
+      } on Exception catch (e) {
+        developer.log('Failed to get weather data',
+            name: runtimeType.toString(), error: e);
+      }
     }
   }
 
   String description() {
-    if (forecast == null) return '';
-    return '${forecast!.temperature!.celsius!.toStringAsFixed(1)} ${forecast!.weatherDescription!}';
+    if (_forecast == null) return '';
+    return '${_forecast!.temperature!.celsius!.toStringAsFixed(1)} ${_forecast!.weatherDescription!}';
   }
 
   IconData icon() {
-    if (forecast == null) return WeatherIcons.day_sunny;
-    final day = DateTime.now().isAfter(forecast!.sunrise!) &&
-        DateTime.now().isBefore(forecast!.sunset!);
-    developer.log(forecast!.toString());
+    if (_forecast == null) return WeatherIcons.day_sunny;
+    final day = DateTime.now().isAfter(_forecast!.sunrise!) &&
+        DateTime.now().isBefore(_forecast!.sunset!);
+    developer.log(_forecast!.toString());
 
     return day
-        ? _mapOpenWeatherCodeDay(forecast!.weatherConditionCode!)
-        : _mapOpenWeatherCodeNight(forecast!.weatherConditionCode!);
+        ? _mapOpenWeatherCodeDay(_forecast!.weatherConditionCode!)
+        : _mapOpenWeatherCodeNight(_forecast!.weatherConditionCode!);
   }
 
   static IconData _mapOpenWeatherCodeDay(int code) {
