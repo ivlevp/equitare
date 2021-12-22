@@ -88,45 +88,6 @@ class ApplicationBloc with ChangeNotifier {
     notifyListeners();
   }
 
-/*
-  void _showViewportRectanglesDebug(Place place) {
-    LatLngBounds _latLngBounds(equitare.Viewport viewport) => LatLngBounds(
-      southwest: _latLng(viewport.southwest),
-      northeast: _latLng(viewport.northeast));
-
-
-    polygons.clear();
-    var b = _latLngBounds(place.geometry.viewport);
-
-    {
-      Polyline p =
-          Polyline(polylineId: const PolylineId('asd'), width: 3, points: [
-        LatLng(b.southwest.latitude, b.southwest.longitude),
-        LatLng(b.southwest.latitude, b.northeast.longitude),
-        LatLng(b.northeast.latitude, b.northeast.longitude),
-        LatLng(b.northeast.latitude, b.southwest.longitude),
-        LatLng(b.southwest.latitude, b.southwest.longitude),
-      ]);
-      polygons.add(p);
-    }
-    {
-      final placeSize = _placeWidth(place.geometry.viewport);
-      b = GeoMath.bounds(_latLng(place.geometry.location), placeSize / 2.0);
-      Polyline p = Polyline(
-          polylineId: const PolylineId('asd2'),
-          width: 3,
-          color: Colors.purple,
-          points: [
-            LatLng(b.southwest.latitude, b.southwest.longitude),
-            LatLng(b.southwest.latitude, b.northeast.longitude),
-            LatLng(b.northeast.latitude, b.northeast.longitude),
-            LatLng(b.northeast.latitude, b.southwest.longitude),
-            LatLng(b.southwest.latitude, b.southwest.longitude),
-          ]);
-      polygons.add(p);
-    }
-  }
-*/
   void _goToPlace(Place place) {
     _clearAll();
 
