@@ -38,7 +38,7 @@ class SearchBar extends StatelessWidget {
                 showIfClosed: false,
               ),
             ],
-            progress: searchBloc.isLoading,
+            progress: Globals().isLoading,
             debounceDelay: const Duration(milliseconds: 1000),
             onQueryChanged: searchBloc.onQueryChanged,
             scrollPadding: EdgeInsets.zero,

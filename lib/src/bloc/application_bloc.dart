@@ -60,7 +60,7 @@ class ApplicationBloc with ChangeNotifier {
   bool showDeleteRideButton = false;
   bool showAddRideButton = false;
   static const _showHints = false;
-  static const zoomHome = 16.0;
+  static const zoomHome = 15.5;
   static const _minimalDistance = 1000.0;
   bool hasShownGotoPlaceHint = false;
   var _volumeLevel = 0.0;
@@ -360,6 +360,8 @@ class ApplicationBloc with ChangeNotifier {
     _clearAll();
     panelController.close();
 
+    Globals().setLoading(true);
+    notifyListeners();
     if (Globals().user.isDriver) {
       _loadDriverMap();
     } else {
@@ -417,8 +419,9 @@ class ApplicationBloc with ChangeNotifier {
           CameraUpdate.newLatLngBounds(
               GeoMath.boundsFromLatLngList(bounds), 100)));
       showDeleteRideButton = true;
-      notifyListeners();
     }
+    Globals().setLoading(false);
+    notifyListeners();
   }
 
   void onDeleteRide() {

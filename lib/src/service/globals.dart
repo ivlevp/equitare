@@ -9,6 +9,12 @@ class Globals {
     _user = u;
   }
 
+  bool get isLoading => _isLoading;
+  void setLoading(bool l) {
+    _isLoading = l;
+  }
+
   static final Globals _globals = Globals._internal();
   User _user = User.empty();
+  bool _isLoading = false;
 }

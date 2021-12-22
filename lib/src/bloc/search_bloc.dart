@@ -6,6 +6,7 @@ import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/place.dart';
 // ignore: unused_import
 import 'package:equitare/src/service/dadata_place_service.dart';
+import 'package:equitare/src/service/globals.dart';
 // ignore: unused_import
 import 'package:equitare/src/service/google_places_service.dart';
 // ignore: unused_import
@@ -52,7 +53,6 @@ class SearchBloc extends ChangeNotifier {
   final StreamSink<Place> _selectedPlace;
   final Stream<Location> _currentLocation;
 
-  bool isLoading = false;
   Location currentLocation = Location(lat: 0.0, lng: 0.0);
   String get _logSource => runtimeType.toString();
 
@@ -67,7 +67,7 @@ class SearchBloc extends ChangeNotifier {
     if (query == _query || query.trim().length < 3) return;
 
     _query = query;
-    isLoading = true;
+    Globals().setLoading(true);
     notifyListeners();
 
     try {
@@ -90,7 +90,7 @@ class SearchBloc extends ChangeNotifier {
       }
     }
 
-    isLoading = false;
+    Globals().setLoading(false);
     notifyListeners();
   }
 

@@ -15,7 +15,7 @@ class Map extends StatelessWidget {
               onCameraMove: appBloc.onCameraMove,
               onCameraMoveStarted: appBloc.onCameraMoveStarted,
               onTap: appBloc.onMapTap,
-              minMaxZoomPreference: const MinMaxZoomPreference(5.0, 15.5),
+              minMaxZoomPreference: const MinMaxZoomPreference(5.0, ApplicationBloc.zoomHome),
               myLocationEnabled: false,
               myLocationButtonEnabled: false,
               zoomControlsEnabled: true,

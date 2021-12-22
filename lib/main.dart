@@ -29,7 +29,7 @@ class GithubEmailHandler extends EmailManualHandler {
           sendHtml: true,
           printLogs: false,
           emailTitle: 'From Catcher',
-          emailHeader: 'Описание бага: все сломалось!',
+          emailHeader: '**Описание бага:**',
           enableDeviceParameters: false,
           enableApplicationParameters: false,
           enableStackTrace: true,
@@ -39,7 +39,7 @@ class GithubEmailHandler extends EmailManualHandler {
   @override
   Future<bool> handle(Report report, BuildContext? context) async {
     // Need escape special characters for GitHub, e.g. #1 is a reference to issue #1
-    final stackTrace = report.stackTrace.toString().replaceAll('#', '=');
+    final stackTrace = '```\n${report.stackTrace}\n```';
     var _report = Report(
         report.error,
         stackTrace,
@@ -50,6 +50,6 @@ class GithubEmailHandler extends EmailManualHandler {
         report.errorDetails,
         report.platformType,
         report.screenshot);
-    return super.handle(_report, context);
+    return await super.handle(_report, context);
   }
 }
