@@ -1,26 +1,67 @@
-import 'package:backendless_sdk/backendless_sdk.dart';
+import 'package:equitare/src/models/location.dart';
+import 'package:equitare/src/service/backendless_rest_service.dart';
+import 'package:equitare/src/service/backendless_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-void main() {
+void main() async {
+  BackendlessRestService rest = BackendlessRestService();
+  var rides = await rest.getAllPassengerRides();
+  await generateDuplicateRides(rest, rides.first, 100);
+
   group('Test Backendless', () {
-
     testWidgets('Create table', (tester) async {
-      const text = 'some text';
-      const field = 'foo';
-      Map testObject = {};
-      var _testTableDataStore = Backendless.data.of('TestTable');
-
-      void _subscribeForObjectUpdate() {
-        _testTableDataStore.rt().addUpdateListener(
-                (response) {
-                  expect(response[field], text);
-                });
+      for (var ride in rides) {
+        tester.printToConsole(ride.toString());
       }
-
-      testObject[field] = text;
-      _testTableDataStore.save(testObject).then((response) {
-        _subscribeForObjectUpdate();
-      });
     });
   });
+}
+
+Future<bool> generateDuplicateRides(
+    BackendlessRestService rest, PassengerRide r, int count) async {
+  PassengerRide getRide(int userId, double lat, double lng) => PassengerRide(
+      userId: userId,
+      userType: r.userType,
+      fromLoc: r.fromLoc,
+      toLoc: Location(lat: lat, lng: lng),
+      endRadius: r.endRadius,
+      date: r.date,
+      fromTime: r.fromTime,
+      toTime: r.toTime,
+      price: r.price);
+
+  var u = 100;
+  for (int i = 1; i < count; ++i) {
+    var ride = getRide(u++, r.toLoc.lat, r.toLoc.lng + i / 60);
+    await rest.submitPassengerRides(ride);
+  }
+  for (int i = 1; i < count; ++i) {
+    var ride = getRide(u++, r.toLoc.lat, r.toLoc.lng - i / 60);
+    await rest.submitPassengerRides(ride);
+  }
+  for (int i = 1; i < count; ++i) {
+    var ride = getRide(u++, r.toLoc.lat + i / 60, r.toLoc.lng);
+    await rest.submitPassengerRides(ride);
+  }
+  for (int i = 1; i < count; ++i) {
+    var ride = getRide(u++, r.toLoc.lat - i / 60, r.toLoc.lng);
+    await rest.submitPassengerRides(ride);
+  }
+  for (int i = 1; i < count; ++i) {
+    var ride = getRide(u++, r.toLoc.lat - i / 60, r.toLoc.lng - i / 60);
+    await rest.submitPassengerRides(ride);
+  }
+  for (int i = 1; i < count; ++i) {
+    var ride = getRide(u++, r.toLoc.lat - i / 60, r.toLoc.lng + i / 60);
+    await rest.submitPassengerRides(ride);
+  }
+  for (int i = 1; i < count; ++i) {
+    var ride = getRide(u++, r.toLoc.lat + i / 60, r.toLoc.lng - i / 60);
+    await rest.submitPassengerRides(ride);
+  }
+  for (int i = 1; i < count; ++i) {
+    var ride = getRide(u++, r.toLoc.lat + i / 60, r.toLoc.lng + i / 60);
+    await rest.submitPassengerRides(ride);
+  }
+  return true;
 }

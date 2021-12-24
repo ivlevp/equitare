@@ -1,3 +1,25 @@
+enum EqDbColumn {
+  eqId,
+  eqDate,
+  eqEndRadius,
+  eqFromGeohash,
+  eqFromLoc,
+  eqFromTime,
+  eqPrice,
+  eqStatus,
+  eqToGeohash,
+  eqToLoc,
+  eqToTime,
+  eqType,
+  eqName,
+  eqCreated,
+  eqUpdated,
+  eqUserId,
+  eqUserType
+}
+
+int dateOrInt(var v) => v is DateTime ? v.millisecondsSinceEpoch : v;
+
 enum EqUser { sofia, pasha, alex, alice, driver }
 
 extension EqUserFriendly on EqUser {
@@ -17,8 +39,8 @@ extension EqUserFriendly on EqUser {
   }
 }
 
-enum UserStatus { ok, disabled }
-enum UserType { passenger, driver }
+enum EqUserStatus { ok, disabled }
+enum EqUserType { passenger, driver }
 
 class User {
   User(
@@ -31,42 +53,35 @@ class User {
 
   User.empty()
       : id = EqUser.sofia.index,
-        type = UserType.passenger,
+        type = EqUserType.passenger,
         name = EqUser.sofia.name,
         created = DateTime.now(),
         updated = DateTime.now();
 
-  factory User.fromJson(Map<dynamic, dynamic> map) => User(
-      id: map[_idCol],
-      type: UserType.values[map[_typeCol]],
-      name: map[_nameCol],
-      status: UserStatus.values[map[_statusCol]],
-      created: DateTime.fromMicrosecondsSinceEpoch(map[_createdCol]),
-      updated: DateTime.fromMicrosecondsSinceEpoch(map[_updatedCol]));
+  factory User.fromJson(Map map) => User(
+      id: map[EqDbColumn.eqId.name],
+      type: EqUserType.values[map[EqDbColumn.eqType.name]],
+      name: map[EqDbColumn.eqName.name],
+      status: EqUserStatus.values[map[EqDbColumn.eqStatus.name]],
+      created: map[EqDbColumn.eqCreated.name],
+      updated: map[EqDbColumn.eqUpdated.name]);
 
   Map toJson() => {
-        _idCol: id,
-        _typeCol: type.index,
-        _nameCol: name,
-        _statusCol: status.index,
-        _createdCol: created.millisecondsSinceEpoch,
-        _updatedCol: updated.millisecondsSinceEpoch,
+        EqDbColumn.eqId.name: id,
+        EqDbColumn.eqType.name: type.index,
+        EqDbColumn.eqName.name: name,
+        EqDbColumn.eqStatus.name: status.index,
+        EqDbColumn.eqCreated.name: created.millisecondsSinceEpoch,
+        EqDbColumn.eqUpdated.name: updated.millisecondsSinceEpoch,
       };
 
-  bool get isDriver => type == UserType.driver;
-  bool get isPassenger => type == UserType.passenger;
+  bool get isDriver => type == EqUserType.driver;
+  bool get isPassenger => type == EqUserType.passenger;
 
   int id;
-  UserType type;
-  UserStatus status = UserStatus.ok;
+  EqUserType type;
+  EqUserStatus status = EqUserStatus.ok;
   String name;
   DateTime created;
   DateTime updated;
-
-  static const _idCol = 'eqId';
-  static const _typeCol = 'eqType';
-  static const _statusCol = 'eqStatus';
-  static const _nameCol = 'eqName';
-  static const _createdCol = 'eqCreated';
-  static const _updatedCol = 'eqUpdated';
 }

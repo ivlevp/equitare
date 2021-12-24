@@ -1,0 +1,1 @@
+"eqStatus(INT)", "eqUserId(INT)", "eqUserType(INT)", "eqFromGeohash(STRING)", "eqToGeohash(STRING)", "eqDate(DATETIME)", "eqFromTime(DATETIME)", "eqToTime(DATETIME)", "eqFromLoc(STRING)", "eqToLoc(STRING)", "eqEndRadius(INT)", "eqPrice(DOUBLE)"

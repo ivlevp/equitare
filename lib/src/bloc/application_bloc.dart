@@ -24,6 +24,9 @@ class ApplicationBloc with ChangeNotifier {
     if (u != null) {
       try {
         Globals().setUser(User.fromJson(u));
+      // ignore: avoid_catching_errors
+      } on TypeError catch (e) {
+        developer.log('Failed to load user, type error', error: e, name: _logSource);
       } on Exception catch (e) {
         developer.log('Failed to load user', error: e, name: _logSource);
       }
@@ -166,7 +169,7 @@ class ApplicationBloc with ChangeNotifier {
         date: DateTime.now().millisecondsSinceEpoch,
         fromTime: DateTime.now().millisecondsSinceEpoch,
         toTime: DateTime.now().millisecondsSinceEpoch,
-        price: Random().nextInt(500));
+        price: 100.0 + (Random().nextDouble() * 400.0).toPrecision(1));
 
     _databaseService.setPassengerRide(ride);
 
@@ -309,9 +312,9 @@ class ApplicationBloc with ChangeNotifier {
     if (user == null) return;
 
     Globals().setUser(User(
-        type: user == EqUser.driver ? UserType.driver : UserType.passenger,
+        type: user == EqUser.driver ? EqUserType.driver : EqUserType.passenger,
         id: user.index,
-        status: UserStatus.ok,
+        status: EqUserStatus.ok,
         name: user.name,
         created: DateTime.now(),
         updated: DateTime.now()));
