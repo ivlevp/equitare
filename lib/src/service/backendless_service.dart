@@ -68,9 +68,9 @@ class PassengerRide {
   final double price;
 
   String get fromGeohash =>
-      Geohash.encode(GeoMath.latLng(fromLoc), codeLength: 9);
+      Geohash.encode(GeoMath.latLng(fromLoc), codeLength: 7);
 
-  String get toGeohash => Geohash.encode(GeoMath.latLng(toLoc), codeLength: 9);
+  String get toGeohash => Geohash.encode(GeoMath.latLng(toLoc), codeLength: 7);
 
   static V? fromMap<V>(EqDbColumn col, Map m) => m[col.name];
 }
@@ -186,18 +186,24 @@ class BackendlessService {
     }
   }
 
-  Future<List<PassengerRide>> getAllPassengerRides() async {
-    int? count = await Backendless.data.of(_rideTable).getObjectCount();
+  Future<List<PassengerRide>> getAllPassengerRides({List<String>? geoHashes}) async {
+    DateTime n = DateTime.now();
+    const int count = 99;
     List<PassengerRide> res = [];
-    for (int i = 0; i < count! / 100 + 1; ++i) {
+    String where = '${EqDbColumn.eqUserType.name}=${EqUserType.passenger.index}';
+    if (geoHashes != null) {
+      var s = geoHashes.join('%\' OR eqToGeohash like \'');
+      where += ' AND (eqToGeohash like \'$s%\')';
+    }
+    for (int i = 0; i < count / 100 + 1; ++i) {
       DataQueryBuilder queryBuilder = DataQueryBuilder()
         ..pageSize = 100
         ..offset = 100 * i
-        ..whereClause =
-            '${EqDbColumn.eqUserType.name}=${EqUserType.passenger.index}';
+        ..whereClause = where;
 
       res.addAll(await _getRides(queryBuilder));
     }
+    developer.log('Call duration ${DateTime.now().difference(n)}');
     return res;
   }
 

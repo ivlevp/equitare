@@ -9,7 +9,11 @@ class BackendlessRestService {
   final String _appId = '5515B768-7702-2402-FFEF-1899C3291D00';
 
   Future<List<PassengerRide>> getAllPassengerRides() async {
-    var url = Uri.https('eu-api.backendless.com', '$_appId/$_key/data/eqRides');
+    final queryParameters = {
+      'pageSize': '100',
+      'where': 'eqToGeohash like \'ucftzx%\''
+    };
+    var url = Uri.https('eu-api.backendless.com', '$_appId/$_key/data/eqRides', queryParameters);
     var response = await http.get(url);
     var json = convert.jsonDecode(response.body);
     developer.log(url.toString());

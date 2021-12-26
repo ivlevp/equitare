@@ -11,6 +11,13 @@ class GeoMath {
   static double degToRadian(double deg) => deg * (math.pi / 180.0);
   static double radianToDeg(double rad) => rad * (180.0 / math.pi);
 
+  static int hashLengthFromMeters(double m) {
+    if (m < 1200) return 6;
+    if (m < 5000) return 5;
+    if (m < 40000) return 4;
+    return 3;
+  }
+
   static LatLng _deviationCenter(LatLng p1, LatLng p2) {
     final xs = (p1.longitude + p2.longitude) / 2.0;
     final ys = (p1.latitude + p2.latitude) / 2.0;

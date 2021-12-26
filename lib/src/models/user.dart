@@ -63,8 +63,10 @@ class User {
       type: EqUserType.values[map[EqDbColumn.eqType.name]],
       name: map[EqDbColumn.eqName.name],
       status: EqUserStatus.values[map[EqDbColumn.eqStatus.name]],
-      created: map[EqDbColumn.eqCreated.name],
-      updated: map[EqDbColumn.eqUpdated.name]);
+      created:
+          DateTime.fromMicrosecondsSinceEpoch(map[EqDbColumn.eqCreated.name]),
+      updated:
+          DateTime.fromMicrosecondsSinceEpoch(map[EqDbColumn.eqUpdated.name]));
 
   Map toJson() => {
         EqDbColumn.eqId.name: id,

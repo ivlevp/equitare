@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer' as developer;
 import 'dart:math';
 
+import 'package:dart_geohash/dart_geohash.dart';
 import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/place.dart';
 import 'package:equitare/src/models/user.dart';
@@ -24,9 +25,10 @@ class ApplicationBloc with ChangeNotifier {
     if (u != null) {
       try {
         Globals().setUser(User.fromJson(u));
-      // ignore: avoid_catching_errors
+        // ignore: avoid_catching_errors
       } on TypeError catch (e) {
-        developer.log('Failed to load user, type error', error: e, name: _logSource);
+        developer.log('Failed to load user, type error',
+            error: e, name: _logSource);
       } on Exception catch (e) {
         developer.log('Failed to load user', error: e, name: _logSource);
       }
@@ -214,10 +216,16 @@ class ApplicationBloc with ChangeNotifier {
     if (canPlaceTargetCircle) {
       _afterCameraMove = await _recreateTargetCircle(target: point);
     }
+
+    if (Globals().user.isDriver) {
+      Globals().setLoading(true);
+      _loadDriverMapWithFilter(point);
+      notifyListeners();
+    }
   }
 
   void _placeTargetCircle(LatLng point, {double radius = 275.0}) {
-    assert(canPlaceTargetCircle);
+    //assert(canPlaceTargetCircle);
     targetCircle = Circle(
         circleId: const CircleId('target'),
         fillColor: Colors.blue.withOpacity(0.3),
@@ -319,7 +327,7 @@ class ApplicationBloc with ChangeNotifier {
         created: DateTime.now(),
         updated: DateTime.now()));
 
-    GetStorage().write('user', Globals().user);
+    GetStorage().write('user', Globals().user.toJson());
 
     _clearAll();
     panelController.close();
@@ -347,6 +355,58 @@ class ApplicationBloc with ChangeNotifier {
     _loadRides(rides);
   }
 
+  void _loadDriverMapWithFilter(LatLng point) async {
+    mapService.clearAll();
+
+    List<PassengerRide> allRides =
+        await _databaseService.getAllPassengerRides();
+
+    //if (targetCircle == null) return;
+
+    String geoHash = GeoHasher().encode(point.longitude, point.latitude);
+    developer.log('Original geoHash=$geoHash', name: _logSource);
+    const int precision = 6;
+    _placeTargetCircle(point, radius: 500);
+    var neighbors = GeoHasher().neighbors(geoHash.substring(0, precision));
+    developer.log('Neighbors=$neighbors', name: _logSource);
+    Map<int, PassengerRide> redRides = {};
+    Map<int, PassengerRide> closeRides = {};
+
+    //for (var geoHash in geoHashes)
+    {
+      String closeHash = geoHash.substring(0, precision);
+      developer.log('closeHash=$closeHash', name: _logSource);
+      List<PassengerRide> close = await _databaseService.getAllPassengerRides(
+          geoHashes: neighbors.values.toList());
+      for (var ride in allRides) {
+        if (close.any((element) => element.userId == ride.userId)) {
+          closeRides[ride.userId] = ride;
+        }
+      }
+    }
+    for (var ride in allRides) {
+      if (!closeRides.containsKey(ride.userId)) redRides[ride.userId] = ride;
+    }
+    void addMark(PassengerRide ride, int type) {
+      final stop = GeoMath.latLng(ride.toLoc);
+      mapService.circles.add(Circle(
+          circleId: CircleId('userTo${ride.userId}'),
+          fillColor: type == 0 ? Colors.red.withOpacity(0.3) : Colors.green.withOpacity(0.3),
+          strokeWidth: 1,
+          center: stop,
+          radius: ride.endRadius.toDouble()));
+    }
+    for (var ride in redRides.values) {
+      addMark(ride, 0);
+    }
+    for (var ride in closeRides.values) {
+      addMark(ride, 1);
+    }
+
+    Globals().setLoading(false);
+    notifyListeners();
+  }
+
   void _loadRides(List<PassengerRide> rides) {
     List<LatLng> bounds = [];
     for (var ride in rides) {
@@ -359,7 +419,8 @@ class ApplicationBloc with ChangeNotifier {
         Marker(
             markerId: MarkerId('userTo${ride.userId}'),
             position: stop,
-            infoWindow: InfoWindow(title: 'Цена: ${ride.price}'))
+            infoWindow: InfoWindow(
+                title: 'Цена: ${ride.price}', snippet: '${ride.userId}'))
       ]);
 
       mapService.polylines.add(Polyline(

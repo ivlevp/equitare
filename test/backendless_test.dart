@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() async {
   BackendlessRestService rest = BackendlessRestService();
   var rides = await rest.getAllPassengerRides();
-  await generateDuplicateRides(rest, rides.first, 100);
+  //await generateDuplicateRides(rest, rides.first, 4);
 
   group('Test Backendless', () {
     testWidgets('Create table', (tester) async {
