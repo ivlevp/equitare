@@ -37,8 +37,6 @@ class ApplicationBloc with ChangeNotifier {
     _selectedPlace.stream.listen(_goToPlace);
     _passengerRides.stream.listen(onNewPassengerRide);
 
-    _databaseService = BackendlessService(passengerRides: _passengerRides.sink);
-
     currentLocation.stream.listen((location) {
       currentLocationValue = location;
       weather.init(location);
@@ -49,7 +47,6 @@ class ApplicationBloc with ChangeNotifier {
 
   final _geolocatorService = GeolocatorService();
   final panelController = PanelController();
-  late BackendlessService _databaseService;
   final StreamController<Location> currentLocation;
   final StreamController<PassengerRide> _passengerRides =
       StreamController<PassengerRide>();
@@ -173,7 +170,7 @@ class ApplicationBloc with ChangeNotifier {
         toTime: DateTime.now().millisecondsSinceEpoch,
         price: 100.0 + (Random().nextDouble() * 400.0).toPrecision(1));
 
-    _databaseService.setPassengerRide(ride);
+    Globals().dbService.setPassengerRide(ride);
 
     if (panelController.isPanelOpen) panelController.close();
 
@@ -346,12 +343,12 @@ class ApplicationBloc with ChangeNotifier {
 
   void _loadPassengerMap() async {
     List<PassengerRide> rides =
-        await _databaseService.getUserRides(Globals().user.id);
+        await Globals().dbService.getUserRides(Globals().user.id);
     _loadRides(rides);
   }
 
   void _loadDriverMap() async {
-    List<PassengerRide> rides = await _databaseService.getAllPassengerRides();
+    List<PassengerRide> rides = await Globals().dbService.getAllPassengerRides();
     _loadRides(rides);
   }
 
@@ -359,7 +356,7 @@ class ApplicationBloc with ChangeNotifier {
     mapService.clearAll();
 
     List<PassengerRide> allRides =
-        await _databaseService.getAllPassengerRides();
+        await Globals().dbService.getAllPassengerRides();
 
     //if (targetCircle == null) return;
 
@@ -376,7 +373,7 @@ class ApplicationBloc with ChangeNotifier {
     {
       String closeHash = geoHash.substring(0, precision);
       developer.log('closeHash=$closeHash', name: _logSource);
-      List<PassengerRide> close = await _databaseService.getAllPassengerRides(
+      List<PassengerRide> close = await Globals().dbService.getAllPassengerRides(
           geoHashes: neighbors.values.toList());
       for (var ride in allRides) {
         if (close.any((element) => element.userId == ride.userId)) {
@@ -462,6 +459,6 @@ class ApplicationBloc with ChangeNotifier {
 
   void onResetUserData(int userId) {
     developer.log('onResetUserData($userId)', name: _logSource);
-    _databaseService.deleteAllPassengerRides(userId);
+    Globals().dbService.deleteUserRides(userId);
   }
 }

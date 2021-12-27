@@ -5,6 +5,7 @@ import 'dart:developer' as developer;
 import 'package:backendless_sdk/backendless_sdk.dart';
 import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/user.dart';
+import 'package:equitare/src/service/db_service.dart';
 import 'package:equitare/src/service/geo_math.dart';
 import 'package:google_maps_cluster_manager/google_maps_cluster_manager.dart';
 
@@ -75,8 +76,8 @@ class PassengerRide {
   static V? fromMap<V>(EqDbColumn col, Map m) => m[col.name];
 }
 
-class BackendlessService {
-  BackendlessService({required this.passengerRides}) {
+class BackendlessService implements DBService {
+  BackendlessService() {
     Backendless.initApp(
         applicationId: _applicationId,
         androidApiKey: _androidApiKey,
@@ -85,11 +86,11 @@ class BackendlessService {
 
     _createTablesIfAbsent();
 
-    Backendless.data.of(_rideTable).rt().addCreateListener((response) {
+    Backendless.data.of(DBService.rideTable).rt().addCreateListener((response) {
       developer.log('Created ride record $response', name: _logSource);
       try {
-        var ride = PassengerRide.fromJson(response);
-        passengerRides.add(ride);
+        //var ride = PassengerRide.fromJson(response);
+        //passengerRides.add(ride);
       } on Exception catch (e) {
         developer.log('Created ride parse error', name: _logSource, error: e);
       }
@@ -97,7 +98,7 @@ class BackendlessService {
   }
 
   void _createTablesIfAbsent() async {
-    if (!await _ifTableExists(_userTable)) {
+    if (!await _ifTableExists(DBService.userTable)) {
       _saveUsers();
     }
   }
@@ -126,7 +127,7 @@ class BackendlessService {
           updated: DateTime.now());
       developer.log('Creating user ${u.toJson()}', name: _logSource);
       try {
-        await Backendless.data.of(_userTable).save(u.toJson());
+        await Backendless.data.of(DBService.userTable).save(u.toJson());
         developer.log('User created', name: _logSource);
       } on Exception catch (e) {
         developer.log('Failed to save user $user', name: _logSource, error: e);
@@ -139,17 +140,15 @@ class BackendlessService {
   static const _androidApiKey = 'DAE45943-F3CB-4F4F-B3B7-8DFA0D3FA288';
   static const _iosApiKey = '18077DC6-0D20-428F-969E-06B51F7AE557';
 
-  static const _rideTable = 'eqRides';
-  static const _userTable = 'eqUsers';
-
   String get _logSource => runtimeType.toString();
 
-  final StreamSink<PassengerRide> passengerRides;
+  //final StreamSink<PassengerRide> passengerRides;
 
-  void setPassengerRide(PassengerRide ride) async {
+  @override
+  Future<void> setPassengerRide(PassengerRide ride) async {
     try {
       await Backendless.data
-          .of(_rideTable)
+          .of(DBService.rideTable)
           .remove(whereClause: '${EqDbColumn.eqUserId.name}=${ride.userId}')
           .then((response) {
         developer.log('PassengerRide deleted $response', name: _logSource);
@@ -160,7 +159,7 @@ class BackendlessService {
     }
     try {
       await Backendless.data
-          .of(_rideTable)
+          .of(DBService.rideTable)
           .save(ride.toJson())
           .then((response) {
         developer.log('PassengerRide saved $response', name: _logSource);
@@ -171,10 +170,11 @@ class BackendlessService {
     }
   }
 
-  void deleteAllPassengerRides(int userId) async {
+  @override
+  Future<void> deleteUserRides(int userId) async {
     try {
       await Backendless.data
-          .of(_rideTable)
+          .of(DBService.rideTable)
           .remove(whereClause: '${EqDbColumn.eqUserId.name}=$userId')
           .then((response) {
         developer.log('All passenger rides deleted $response for user $userId',
@@ -186,6 +186,7 @@ class BackendlessService {
     }
   }
 
+  @override
   Future<List<PassengerRide>> getAllPassengerRides({List<String>? geoHashes}) async {
     DateTime n = DateTime.now();
     const int count = 99;
@@ -207,6 +208,7 @@ class BackendlessService {
     return res;
   }
 
+  @override
   Future<List<PassengerRide>> getUserRides(int userId) async {
     DataQueryBuilder queryBuilder = DataQueryBuilder()
       ..whereClause = '${EqDbColumn.eqUserId.name}=$userId';
@@ -216,7 +218,7 @@ class BackendlessService {
 
   Future<List<PassengerRide>> _getRides(DataQueryBuilder queryBuilder) async {
     try {
-      var list = await Backendless.data.of(_rideTable).find(queryBuilder);
+      var list = await Backendless.data.of(DBService.rideTable).find(queryBuilder);
       if (list == null) return [];
       return list.map((e) => PassengerRide.fromJson(e!)).toList();
     } on Exception catch (e) {
@@ -224,5 +226,11 @@ class BackendlessService {
           name: _logSource, error: e);
     }
     return [];
+  }
+
+  @override
+  Future<void> submitRide(PassengerRide ride) {
+    // TODO: implement submitPassengerRides
+    throw UnimplementedError();
   }
 }

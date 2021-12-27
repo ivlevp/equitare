@@ -2,13 +2,15 @@ import 'dart:convert' as convert;
 import 'dart:developer' as developer;
 
 import 'package:equitare/src/service/backendless_service.dart';
+import 'package:equitare/src/service/db_service.dart';
 import 'package:http/http.dart' as http;
 
-class BackendlessRestService {
+class BackendlessRestService implements DBService {
   final String _key = '6564A49C-979E-46D4-9676-3F6483B24D78';
   final String _appId = '5515B768-7702-2402-FFEF-1899C3291D00';
 
-  Future<List<PassengerRide>> getAllPassengerRides() async {
+  @override
+  Future<List<PassengerRide>> getAllPassengerRides({List<String>? geoHashes}) async {
     final queryParameters = {
       'pageSize': '100',
       'where': 'eqToGeohash like \'ucftzx%\''
@@ -23,10 +25,13 @@ class BackendlessRestService {
     return jsonResults.map((e) => PassengerRide.fromJson(e)).toList();
   }
 
-  Future<http.Response> submitPassengerRides(PassengerRide ride) async {
+  @override
+  Future<void> submitRide(PassengerRide ride) async {
     var url = Uri.https('eu-api.backendless.com', '$_appId/$_key/data/eqRides');
     http.Response response = await http.post(url, body: convert.jsonEncode(ride.toJson()));
     developer.log(response.body);
-    return response;
   }
+
+  @override
+  noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
