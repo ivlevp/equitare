@@ -1,22 +1,37 @@
 import 'dart:math' as math;
 
 import 'package:bezier/bezier.dart';
+import 'package:dart_geohash/dart_geohash.dart';
 import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/viewport.dart';
+import 'package:google_maps_cluster_manager/google_maps_cluster_manager.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:vector_math/vector_math.dart' as vector;
 
-class GeoMath {
+abstract class GeoMath {
   static const equatorRadius = 6378137.0;
-  static double degToRadian(double deg) => deg * (math.pi / 180.0);
-  static double radianToDeg(double rad) => rad * (180.0 / math.pi);
+  static double _degToRadian(double deg) => deg * (math.pi / 180.0);
+  static double _radianToDeg(double rad) => rad * (180.0 / math.pi);
 
   static int hashLengthFromMeters(double m) {
-    if (m < 1200) return 6;
-    if (m < 5000) return 5;
-    if (m < 40000) return 4;
+    if (m < 600) return 7;
+    if (m < 4500) return 6;
+    if (m < 19000) return 5;
+    if (m < 60000) return 4;
     return 3;
   }
+
+  static LatLngBounds boundsFromGeoHash(String geohash) {
+    final e = Geohash.getExtents(geohash);
+    return LatLngBounds(
+        southwest: LatLng(e.left, e.top), northeast: LatLng(e.right, e.bottom));
+  }
+
+  static String geohash(LatLng p, {int precision = 9}) =>
+      Geohash.encode(p, codeLength: precision);
+  static LatLng fromGeohash(String geohash) => Geohash.decode(geohash);
+  static Map<String, String> geoNeighbors(String geohash) =>
+      GeoHasher().neighbors(geohash);
 
   static LatLng _deviationCenter(LatLng p1, LatLng p2) {
     final xs = (p1.longitude + p2.longitude) / 2.0;
@@ -31,6 +46,34 @@ class GeoMath {
     final ys_ = (xs - x0) * sinPhi + (ys - y0) * cosPhi + y0;
 
     return LatLng(ys_, xs_);
+  }
+
+  static List<String> buildTargetBounds(LatLng center, double radius) {
+    final precision = GeoMath.hashLengthFromMeters(radius * 2.0);
+    final targetBounds = GeoMath.bounds(center, radius);
+    String nw = GeoMath.geohash(LatLng(
+        targetBounds.northeast.latitude, targetBounds.southwest.longitude));
+    String eastOrig = nw.substring(0, precision);
+    List<String> result = [];
+    for (var y = 0; y < 7; ++y) {
+      GeoHash geohash = GeoHash(eastOrig);
+      String east = eastOrig;
+      var box = GeoMath.boundsFromGeoHash(east);
+      if (box.northeast.latitude <= targetBounds.southwest.latitude) break;
+      for (var x = 0; x < 7; ++x) {
+        result.add(east);
+        if (box.northeast.longitude >= targetBounds.northeast.longitude) break;
+        var e = geohash.neighbor(Direction.EAST);
+        if (e == null) break;
+        east = e;
+        geohash = GeoHash(east);
+        box = GeoMath.boundsFromGeoHash(east);
+      }
+      var s = GeoHash(eastOrig).neighbor(Direction.SOUTH);
+      if (s == null) return result;
+      eastOrig = s;
+    }
+    return result;
   }
 
   static List<LatLng> buildQuadraticBezier(LatLng start, LatLng end) {
@@ -88,18 +131,18 @@ class GeoMath {
   }
 
   static LatLng offset(LatLng from, double distanceInMeter, double bearing) {
-    final h = degToRadian(bearing.toDouble());
-    final latitudeInRad = degToRadian(from.latitude);
+    final h = _degToRadian(bearing.toDouble());
+    final latitudeInRad = _degToRadian(from.latitude);
     final a = distanceInMeter / equatorRadius;
 
     final lat2 = math.asin(math.sin(latitudeInRad) * math.cos(a) +
         math.cos(latitudeInRad) * math.sin(a) * math.cos(h));
 
-    final lng2 = degToRadian(from.longitude) +
+    final lng2 = _degToRadian(from.longitude) +
         math.atan2(math.sin(h) * math.sin(a) * math.cos(latitudeInRad),
             math.cos(a) - math.sin(latitudeInRad) * math.sin(lat2));
 
-    return LatLng(radianToDeg(lat2), radianToDeg(lng2));
+    return LatLng(_radianToDeg(lat2), _radianToDeg(lng2));
   }
 
   static double viewportWidth(Viewport vp) => math.min(
@@ -110,10 +153,10 @@ class GeoMath {
 
   static double distance(double p1Latitude, double p1Longitude,
       double p2Latitude, double p2Longitude) {
-    final p2latitudeInRad = degToRadian(p2Latitude);
-    final p2longitudeInRad = degToRadian(p2Longitude);
-    final p1latitudeInRad = degToRadian(p1Latitude);
-    final p1longitudeInRad = degToRadian(p1Longitude);
+    final p2latitudeInRad = _degToRadian(p2Latitude);
+    final p2longitudeInRad = _degToRadian(p2Longitude);
+    final p1latitudeInRad = _degToRadian(p1Latitude);
+    final p1longitudeInRad = _degToRadian(p1Longitude);
     final sinDLat = math.sin((p2latitudeInRad - p1latitudeInRad) / 2.0);
     final sinDLng = math.sin((p2longitudeInRad - p1longitudeInRad) / 2.0);
 

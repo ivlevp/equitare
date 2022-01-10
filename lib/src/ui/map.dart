@@ -15,11 +15,13 @@ class Map extends StatelessWidget {
               onCameraMove: appBloc.onCameraMove,
               onCameraMoveStarted: appBloc.onCameraMoveStarted,
               onTap: appBloc.onMapTap,
-              minMaxZoomPreference: const MinMaxZoomPreference(5.0, ApplicationBloc.zoomHome),
+              minMaxZoomPreference:
+                  const MinMaxZoomPreference(5.0, ApplicationBloc.zoomHome),
               myLocationEnabled: false,
               myLocationButtonEnabled: false,
               zoomControlsEnabled: true,
               markers: appBloc.mapService.markers,
+              polygons: appBloc.mapService.polygons,
               circles: appBloc.mapService.circles,
               polylines: appBloc.mapService.polylines,
               initialCameraPosition: CameraPosition(

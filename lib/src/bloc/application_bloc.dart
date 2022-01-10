@@ -2,11 +2,10 @@ import 'dart:async';
 import 'dart:developer' as developer;
 import 'dart:math';
 
-import 'package:dart_geohash/dart_geohash.dart';
 import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/place.dart';
 import 'package:equitare/src/models/user.dart';
-import 'package:equitare/src/service/backendless_service.dart';
+import 'package:equitare/src/models/user_ride.dart';
 import 'package:equitare/src/service/geo_math.dart';
 import 'package:equitare/src/service/geolocator_service.dart';
 import 'package:equitare/src/service/globals.dart';
@@ -16,7 +15,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:random_color/random_color.dart';
 import 'package:sliding_up_panel/sliding_up_panel.dart';
 
 class ApplicationBloc with ChangeNotifier {
@@ -48,8 +46,8 @@ class ApplicationBloc with ChangeNotifier {
   final _geolocatorService = GeolocatorService();
   final panelController = PanelController();
   final StreamController<Location> currentLocation;
-  final StreamController<PassengerRide> _passengerRides =
-      StreamController<PassengerRide>();
+  final StreamController<UserRide> _passengerRides =
+      StreamController<UserRide>();
   final Completer<GoogleMapController> _mapController =
       Completer<GoogleMapController>();
   final MapService mapService = MapService();
@@ -57,10 +55,10 @@ class ApplicationBloc with ChangeNotifier {
   final WeatherService weather = WeatherService();
 
   Location? currentLocationValue;
-  Circle? targetCircle;
   bool passenger = true;
   bool showDeleteRideButton = false;
   bool showAddRideButton = false;
+  String debugData = '';
   static const _showHints = false;
   static const zoomHome = 15.5;
   static const _minimalDistance = 1000.0;
@@ -159,12 +157,12 @@ class ApplicationBloc with ChangeNotifier {
   }
 
   void submitRide() {
-    final ride = PassengerRide(
+    final ride = UserRide(
+        start: currentLatLng,
+        finish: mapService.targetCircle!.center,
         userId: Globals().user.id,
         userType: Globals().user.type.index,
-        fromLoc: currentLocationValue!,
-        toLoc: GeoMath.location(targetCircle!.center),
-        endRadius: targetCircle!.radius.round(),
+        endRadius: mapService.targetCircle!.radius.round(),
         date: DateTime.now().millisecondsSinceEpoch,
         fromTime: DateTime.now().millisecondsSinceEpoch,
         toTime: DateTime.now().millisecondsSinceEpoch,
@@ -177,8 +175,8 @@ class ApplicationBloc with ChangeNotifier {
     _afterCameraMove = null;
     mapService.markers.clear();
     mapService.addHomeMarker(currentLatLng);
-    mapService.addTargetMarker(targetCircle!.center);
-    mapService.addPolyline(currentLatLng, targetCircle!.center);
+    mapService.addTargetMarker(mapService.targetCircle!.center);
+    mapService.addPolyline(currentLatLng, mapService.targetCircle!.center);
 
     _mapController.future.then((value) => value.animateCamera(
         CameraUpdate.newLatLngBounds(
@@ -210,34 +208,23 @@ class ApplicationBloc with ChangeNotifier {
       //panelController.open();
     }
 
-    if (canPlaceTargetCircle) {
+    //if (canPlaceTargetCircle)
+    {
       _afterCameraMove = await _recreateTargetCircle(target: point);
     }
-
+/*
     if (Globals().user.isDriver) {
       Globals().setLoading(true);
       _loadDriverMapWithFilter(point);
       notifyListeners();
     }
-  }
-
-  void _placeTargetCircle(LatLng point, {double radius = 275.0}) {
-    //assert(canPlaceTargetCircle);
-    targetCircle = Circle(
-        circleId: const CircleId('target'),
-        fillColor: Colors.blue.withOpacity(0.3),
-        strokeWidth: 1,
-        strokeColor: Colors.blue,
-        radius: radius,
-        center: point);
-    mapService.circles.clear();
-    mapService.circles.add(targetCircle!);
+*/
   }
 
   void _clearTargetSelection() {
     showAddRideButton = showDeleteRideButton = false;
-    targetCircle = _afterCameraMove = null;
-    mapService.circles.clear();
+    _afterCameraMove = null;
+    mapService.clearTargetSelection();
   }
 
   void _clearAll() {
@@ -287,7 +274,11 @@ class ApplicationBloc with ChangeNotifier {
       return null;
     }
 
-    _placeTargetCircle(center, radius: radius);
+    mapService.placeTargetCircle(center, radius: radius);
+    if (Globals().user.isDriver) {
+      Globals().setLoading(true);
+      _findPassengersForDriver();
+    }
     notifyListeners();
 
     return _recreateTargetCircle;
@@ -299,19 +290,7 @@ class ApplicationBloc with ChangeNotifier {
     if (v < oldV) throw Error();
   }
 
-  void onNewPassengerRide(PassengerRide ride) {
-    var c = Circle(
-        circleId: const CircleId('ride'),
-        fillColor: Colors.purple.withOpacity(0.3),
-        strokeWidth: 1,
-        strokeColor: Colors.purple,
-        radius: ride.endRadius.toDouble(),
-        center: GeoMath.latLng(ride.toLoc));
-    mapService.circles.clear();
-    mapService.circles.add(c);
-    if (targetCircle != null) mapService.circles.add(targetCircle!);
-    notifyListeners();
-  }
+  void onNewPassengerRide(UserRide ride) {}
 
   void onSetUser(EqUser? user) {
     if (user == null) return;
@@ -329,11 +308,11 @@ class ApplicationBloc with ChangeNotifier {
     _clearAll();
     panelController.close();
 
-    Globals().setLoading(true);
-    notifyListeners();
     if (Globals().user.isDriver) {
-      _loadDriverMap();
+      //_loadDriverMap();
     } else {
+      Globals().setLoading(true);
+      notifyListeners();
       _loadPassengerMap();
     }
 
@@ -342,99 +321,98 @@ class ApplicationBloc with ChangeNotifier {
   }
 
   void _loadPassengerMap() async {
-    List<PassengerRide> rides =
+    List<UserRide> rides =
         await Globals().dbService.getUserRides(Globals().user.id);
     _loadRides(rides);
   }
 
+  // ignore: unused_element
   void _loadDriverMap() async {
-    List<PassengerRide> rides = await Globals().dbService.getAllPassengerRides();
+    List<UserRide> rides = await Globals().dbService.getAllPassengerRides();
     _loadRides(rides);
   }
 
+  // ignore: unused_element
   void _loadDriverMapWithFilter(LatLng point) async {
     mapService.clearAll();
 
-    List<PassengerRide> allRides =
-        await Globals().dbService.getAllPassengerRides();
-
-    //if (targetCircle == null) return;
-
-    String geoHash = GeoHasher().encode(point.longitude, point.latitude);
+    String geoHash = GeoMath.geohash(point);
     developer.log('Original geoHash=$geoHash', name: _logSource);
     const int precision = 6;
-    _placeTargetCircle(point, radius: 500);
-    var neighbors = GeoHasher().neighbors(geoHash.substring(0, precision));
+    mapService.placeTargetCircle(point, radius: 500);
+    var neighbors = GeoMath.geoNeighbors(geoHash.substring(0, precision));
     developer.log('Neighbors=$neighbors', name: _logSource);
-    Map<int, PassengerRide> redRides = {};
-    Map<int, PassengerRide> closeRides = {};
 
-    //for (var geoHash in geoHashes)
-    {
-      String closeHash = geoHash.substring(0, precision);
-      developer.log('closeHash=$closeHash', name: _logSource);
-      List<PassengerRide> close = await Globals().dbService.getAllPassengerRides(
-          geoHashes: neighbors.values.toList());
-      for (var ride in allRides) {
-        if (close.any((element) => element.userId == ride.userId)) {
-          closeRides[ride.userId] = ride;
-        }
-      }
-    }
-    for (var ride in allRides) {
-      if (!closeRides.containsKey(ride.userId)) redRides[ride.userId] = ride;
-    }
-    void addMark(PassengerRide ride, int type) {
-      final stop = GeoMath.latLng(ride.toLoc);
+    String closeHash = geoHash.substring(0, precision);
+    developer.log('closeHash=$closeHash', name: _logSource);
+    List<UserRide> close = await Globals()
+        .dbService
+        .getAllPassengerRides(geoHashes: neighbors.values.toList());
+
+    void addMark(UserRide ride, int type) {
       mapService.circles.add(Circle(
           circleId: CircleId('userTo${ride.userId}'),
-          fillColor: type == 0 ? Colors.red.withOpacity(0.3) : Colors.green.withOpacity(0.3),
+          fillColor: type == 0
+              ? Colors.red.withOpacity(0.3)
+              : Colors.green.withOpacity(0.3),
           strokeWidth: 1,
-          center: stop,
+          center: ride.finish,
           radius: ride.endRadius.toDouble()));
     }
-    for (var ride in redRides.values) {
-      addMark(ride, 0);
-    }
-    for (var ride in closeRides.values) {
+
+    for (var ride in close) {
       addMark(ride, 1);
+    }
+
+    for (var n in neighbors.values) {
+      final b = GeoMath.boundsFromGeoHash(n.substring(0, precision));
+      mapService.addPolygon(b.southwest, b.northeast);
     }
 
     Globals().setLoading(false);
     notifyListeners();
   }
 
-  void _loadRides(List<PassengerRide> rides) {
+  Future<void> _findPassengersForDriver() async {
+    mapService.polygons.clear();
+    mapService.markers.clear();
+    List<String> result = GeoMath.buildTargetBounds(
+        mapService.targetCircle!.center, mapService.targetCircle!.radius);
+    List<UserRide> close = await Globals()
+        .dbService
+        .getAllPassengerRides(geoHashes: result, limit: 40);
+
+    void addCircle(UserRide ride, int type) {
+      mapService.circles.add(Circle(
+          circleId: CircleId('userTo${ride.userId}'),
+          fillColor: type == 0
+              ? Colors.red.withOpacity(0.3)
+              : Colors.green.withOpacity(0.3),
+          strokeWidth: 1,
+          center: ride.finish,
+          radius: ride.endRadius.toDouble()));
+    }
+
+    for (var ride in close) {
+      addCircle(ride, 1);
+    }
+/*
+    for (var g in result) {
+      final b = GeoMath.boundsFromGeoHash(g);
+      mapService.addPolygon(b.southwest, b.northeast);
+    }
+
+ */
+    Globals().setLoading(false);
+    notifyListeners();
+  }
+
+  void _loadRides(List<UserRide> rides) {
     List<LatLng> bounds = [];
     for (var ride in rides) {
-      final start = GeoMath.latLng(ride.fromLoc);
-      final stop = GeoMath.latLng(ride.toLoc);
-      bounds.addAll([start, stop]);
-
-      mapService.markers.addAll([
-        Marker(markerId: MarkerId('userFrom${ride.userId}'), position: start),
-        Marker(
-            markerId: MarkerId('userTo${ride.userId}'),
-            position: stop,
-            infoWindow: InfoWindow(
-                title: 'Цена: ${ride.price}', snippet: '${ride.userId}'))
-      ]);
-
-      mapService.polylines.add(Polyline(
-          polylineId: PolylineId('ride${ride.userId}'),
-          width: 2,
-          geodesic: true,
-          color:
-              RandomColor().randomColor(colorBrightness: ColorBrightness.dark),
-          points: GeoMath.buildQuadraticBezier(start, stop)));
-
-      mapService.circles.add(Circle(
-          circleId: CircleId('target${ride.userId}'),
-          fillColor: Colors.purple.withOpacity(0.3),
-          strokeWidth: 1,
-          strokeColor: Colors.purple,
-          radius: ride.endRadius.toDouble(),
-          center: stop));
+      bounds.addAll([ride.start, ride.finish]);
+      mapService.addRide(
+          ride.userId, ride.start, ride.finish, ride.endRadius, ride.price);
     }
     if (bounds.isNotEmpty) {
       _mapController.future.then((value) => value.animateCamera(

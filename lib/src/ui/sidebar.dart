@@ -36,23 +36,25 @@ class Sidebar extends StatelessWidget {
             Container(
                 padding: const EdgeInsets.only(right: 10),
                 child: Column(children: [
-              for (var user in EqUser.values)
-                Row(children: [
-                  Expanded(
-                      child: RadioListTile<EqUser>(
-                    title: Text(user.name),
-                    visualDensity: const VisualDensity(
-                        vertical: VisualDensity.minimumDensity),
-                    value: user,
-                    groupValue: EqUser.values[Globals().user.id],
-                    onChanged: appBloc.onSetUser,
-                  )),
-                  SizedBox(
-                      width: 50,
-                      child: TextButton(
-                          onPressed: () => appBloc.onResetUserData(user.index),
-                          child: const Icon(Icons.delete, color: Colors.red)))
-                ])
-            ])),
+                  for (var user in EqUser.values)
+                    Row(children: [
+                      Expanded(
+                          child: RadioListTile<EqUser>(
+                        title: Text(user.name),
+                        visualDensity: const VisualDensity(
+                            vertical: VisualDensity.minimumDensity),
+                        value: user,
+                        groupValue: EqUser.values[Globals().user.id],
+                        onChanged: appBloc.onSetUser,
+                      )),
+                      SizedBox(
+                          width: 50,
+                          child: TextButton(
+                              onPressed: () =>
+                                  appBloc.onResetUserData(user.index),
+                              child:
+                                  const Icon(Icons.delete, color: Colors.red)))
+                    ])
+                ])),
           ])));
 }

@@ -1,80 +1,10 @@
 import 'dart:async';
-import 'dart:convert' as convert;
 import 'dart:developer' as developer;
 
 import 'package:backendless_sdk/backendless_sdk.dart';
-import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/user.dart';
+import 'package:equitare/src/models/user_ride.dart';
 import 'package:equitare/src/service/db_service.dart';
-import 'package:equitare/src/service/geo_math.dart';
-import 'package:google_maps_cluster_manager/google_maps_cluster_manager.dart';
-
-enum RideStatus { inactive, active }
-
-class PassengerRide {
-  const PassengerRide(
-      {this.status = RideStatus.active,
-      required this.userId,
-      required this.userType,
-      required this.fromLoc,
-      required this.toLoc,
-      required this.endRadius,
-      required this.date,
-      required this.fromTime,
-      required this.toTime,
-      required this.price});
-
-  factory PassengerRide.fromJson(Map ride) => PassengerRide(
-      status: RideStatus.values[fromMap(EqDbColumn.eqStatus, ride)],
-      userId: fromMap(EqDbColumn.eqUserId, ride),
-      userType: fromMap(EqDbColumn.eqUserType, ride),
-      fromLoc: Location.fromJson(
-          convert.jsonDecode(fromMap(EqDbColumn.eqFromLoc, ride))),
-      toLoc: Location.fromJson(
-          convert.jsonDecode(fromMap(EqDbColumn.eqToLoc, ride))),
-      endRadius: fromMap(EqDbColumn.eqEndRadius, ride),
-      date: dateOrInt(fromMap(EqDbColumn.eqDate, ride)),
-      fromTime: dateOrInt(fromMap(EqDbColumn.eqFromTime, ride)),
-      toTime: dateOrInt(fromMap(EqDbColumn.eqToTime, ride)),
-      price: fromMap(EqDbColumn.eqPrice, ride));
-
-  Map toJson() => {
-        EqDbColumn.eqStatus.name: status.index,
-        EqDbColumn.eqUserId.name: userId,
-        EqDbColumn.eqUserType.name: userType,
-        EqDbColumn.eqFromLoc.name: convert.jsonEncode(fromLoc.toJson()),
-        EqDbColumn.eqToLoc.name: convert.jsonEncode(toLoc.toJson()),
-        EqDbColumn.eqEndRadius.name: endRadius,
-        EqDbColumn.eqDate.name: date,
-        EqDbColumn.eqFromTime.name: fromTime,
-        EqDbColumn.eqToTime.name: toTime,
-        EqDbColumn.eqFromGeohash.name: fromGeohash,
-        EqDbColumn.eqToGeohash.name: toGeohash,
-        EqDbColumn.eqPrice.name: price,
-      };
-
-  @override
-  String toString() => convert.jsonEncode(toJson());
-
-  final RideStatus status;
-  final int id = 0;
-  final int userId;
-  final int userType;
-  final Location fromLoc;
-  final Location toLoc;
-  final int endRadius;
-  final int date;
-  final int fromTime;
-  final int toTime;
-  final double price;
-
-  String get fromGeohash =>
-      Geohash.encode(GeoMath.latLng(fromLoc), codeLength: 7);
-
-  String get toGeohash => Geohash.encode(GeoMath.latLng(toLoc), codeLength: 7);
-
-  static V? fromMap<V>(EqDbColumn col, Map m) => m[col.name];
-}
 
 class BackendlessService implements DBService {
   BackendlessService() {
@@ -145,7 +75,7 @@ class BackendlessService implements DBService {
   //final StreamSink<PassengerRide> passengerRides;
 
   @override
-  Future<void> setPassengerRide(PassengerRide ride) async {
+  Future<void> setPassengerRide(UserRide ride) async {
     try {
       await Backendless.data
           .of(DBService.rideTable)
@@ -187,11 +117,12 @@ class BackendlessService implements DBService {
   }
 
   @override
-  Future<List<PassengerRide>> getAllPassengerRides({List<String>? geoHashes}) async {
-    DateTime n = DateTime.now();
+  Future<List<UserRide>> getAllPassengerRides(
+      {List<String>? geoHashes, int limit = 20}) async {
     const int count = 99;
-    List<PassengerRide> res = [];
-    String where = '${EqDbColumn.eqUserType.name}=${EqUserType.passenger.index}';
+    List<UserRide> res = [];
+    String where =
+        '${EqDbColumn.eqUserType.name}=${EqUserType.passenger.index}';
     if (geoHashes != null) {
       var s = geoHashes.join('%\' OR eqToGeohash like \'');
       where += ' AND (eqToGeohash like \'$s%\')';
@@ -204,23 +135,23 @@ class BackendlessService implements DBService {
 
       res.addAll(await _getRides(queryBuilder));
     }
-    developer.log('Call duration ${DateTime.now().difference(n)}');
     return res;
   }
 
   @override
-  Future<List<PassengerRide>> getUserRides(int userId) async {
+  Future<List<UserRide>> getUserRides(int userId) async {
     DataQueryBuilder queryBuilder = DataQueryBuilder()
       ..whereClause = '${EqDbColumn.eqUserId.name}=$userId';
 
     return await _getRides(queryBuilder);
   }
 
-  Future<List<PassengerRide>> _getRides(DataQueryBuilder queryBuilder) async {
+  Future<List<UserRide>> _getRides(DataQueryBuilder queryBuilder) async {
     try {
-      var list = await Backendless.data.of(DBService.rideTable).find(queryBuilder);
+      var list =
+          await Backendless.data.of(DBService.rideTable).find(queryBuilder);
       if (list == null) return [];
-      return list.map((e) => PassengerRide.fromJson(e!)).toList();
+      return list.map((e) => UserRide.fromJson(e!)).toList();
     } on Exception catch (e) {
       developer.log('Failed to load passenger rides',
           name: _logSource, error: e);
@@ -229,8 +160,7 @@ class BackendlessService implements DBService {
   }
 
   @override
-  Future<void> submitRide(PassengerRide ride) {
-    // TODO: implement submitPassengerRides
+  Future<void> submitRide(UserRide ride) {
     throw UnimplementedError();
   }
 }

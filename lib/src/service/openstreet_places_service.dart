@@ -1,5 +1,4 @@
 import 'dart:convert' as convert;
-import 'dart:developer' as developer;
 
 import 'package:equitare/src/models/geometry.dart';
 import 'package:equitare/src/models/location.dart';
@@ -15,8 +14,6 @@ class OpenStreetPlacesService implements SearchService {
         'https://photon.komoot.io/api/?q=$query&lon=${location.lng.round()}&lat=${location.lat.round()}&zoom=12&location_bias_scale=0.1';
     var response = await http.get(Uri.parse(url));
     var json = convert.jsonDecode(response.body);
-    developer.log(url.toString());
-    developer.log(response.body);
     var jsonResults = json['features'] as List;
     // ignore: unnecessary_lambdas
     return jsonResults.map((dynamic place) => fromJson(place)).toList();

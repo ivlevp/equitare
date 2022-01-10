@@ -23,7 +23,9 @@ class SearchBar extends StatelessWidget {
             transitionCurve: Curves.easeInOutCubic,
             physics: const BouncingScrollPhysics(),
             actions: [
-              Icon(Globals().user.isDriver ? Icons.drive_eta_outlined : Icons.person_outlined),
+              Icon(Globals().user.isDriver
+                  ? Icons.drive_eta_outlined
+                  : Icons.person_outlined),
               FloatingSearchBarAction(
                 child: CircularButton(
                     icon: searchBloc.currentLocation.isEmpty

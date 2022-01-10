@@ -1,5 +1,4 @@
 import 'dart:convert' as convert;
-import 'dart:developer' as developer;
 
 import 'package:equitare/src/models/geometry.dart';
 import 'package:equitare/src/models/location.dart';
@@ -23,8 +22,6 @@ class YandexPlacesService implements SearchService {
     var url = Uri.https('search-maps.yandex.ru', 'v1', queryParameters);
     var response = await http.get(url);
     var json = convert.jsonDecode(response.body);
-    developer.log(url.toString());
-    developer.log(response.body);
     var jsonResults = json['features'] as List;
     // ignore: unnecessary_lambdas
     return jsonResults.map((e) => fromJson(e)).toList();
@@ -40,6 +37,7 @@ class YandexPlacesService implements SearchService {
           location: Location(lng: coordinates[0], lat: coordinates[1]),
           viewport: Viewport.empty());
     }
+
     final props = map['properties'];
 
     return Place(

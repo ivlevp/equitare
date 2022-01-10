@@ -33,7 +33,7 @@ class WeatherService {
     if (_forecast == null) return WeatherIcons.day_sunny;
     final day = DateTime.now().isAfter(_forecast!.sunrise!) &&
         DateTime.now().isBefore(_forecast!.sunset!);
-    developer.log(_forecast!.toString());
+    developer.log(_forecast!.toString(), name: runtimeType.toString());
 
     return day
         ? _mapOpenWeatherCodeDay(_forecast!.weatherConditionCode!)

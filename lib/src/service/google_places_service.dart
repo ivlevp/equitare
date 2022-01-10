@@ -1,5 +1,4 @@
 import 'dart:convert' as convert;
-import 'dart:developer' as developer;
 
 import 'package:equitare/src/models/google_place.dart';
 import 'package:equitare/src/models/location.dart';
@@ -25,7 +24,6 @@ class GooglePlacesService implements SearchService {
         'maps/api/place/autocomplete/json', queryParameters);
     var response = await http.get(url);
     var json = convert.jsonDecode(response.body);
-    developer.log(response.body);
     var jsonResults = json['predictions'] as List;
     // ignore: unnecessary_lambdas
     return jsonResults.map((e) => GooglePlace.fromAutocomplete(e)).toList();
@@ -42,7 +40,6 @@ class GooglePlacesService implements SearchService {
     var url = Uri.https(
         'maps.googleapis.com', '/maps/api/place/details/json', queryParameters);
     var response = await http.get(url);
-    developer.log(response.body);
     var json = convert.jsonDecode(response.body);
     var jsonResult = json['result'] as Map<String, dynamic>;
     return GooglePlace.fromJson(jsonResult);

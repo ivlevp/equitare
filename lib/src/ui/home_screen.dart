@@ -61,6 +61,7 @@ class HomeScreen extends StatelessWidget {
                   onPressed: appBloc.onDeleteRide,
                   heroTag: null,
                 ),
+//              Text(appBloc.debugData),
             ]),
             floatingActionButtonLocation:
                 FloatingActionButtonLocation.startFloat));

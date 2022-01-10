@@ -1,45 +1,55 @@
+// ignore_for_file: avoid_print
+
+import 'dart:math';
+
 import 'package:dart_geohash/dart_geohash.dart';
-import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/user.dart';
+import 'package:equitare/src/models/user_ride.dart';
 // ignore: unused_import
 import 'package:equitare/src/service/backendless_rest_service.dart';
-import 'package:equitare/src/service/backendless_service.dart';
 import 'package:equitare/src/service/db_service.dart';
 import 'package:equitare/src/service/supabase_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get_utils/src/extensions/double_extensions.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 
-final _testPassengerRide = PassengerRide(
+final _testPassengerRide = UserRide(
     userId: 888888,
     userType: EqUserType.passenger.index,
-    fromLoc: Location(lat: 12, lng: 13),
-    toLoc: Location(lat: 22, lng: 23),
+    start: const LatLng(12, 13),
+    finish: const LatLng(22, 23),
     endRadius: 777,
     date: DateTime.now().millisecondsSinceEpoch,
     fromTime: DateTime.now().millisecondsSinceEpoch,
     toTime: DateTime.now().millisecondsSinceEpoch,
     price: 1234.56);
 
-final _testPassengerRide2 = PassengerRide(
+final _testPassengerRide2 = UserRide(
     userId: 888888,
     userType: EqUserType.passenger.index,
-    fromLoc: Location(lat: 14, lng: 15),
-    toLoc: Location(lat: 24, lng: 24),
+    start: const LatLng(14, 15),
+    finish: const LatLng(24, 24),
     endRadius: 555,
     date: DateTime.now().millisecondsSinceEpoch,
     fromTime: DateTime.now().millisecondsSinceEpoch,
     toTime: DateTime.now().millisecondsSinceEpoch,
     price: 567.8);
 
-final _testDriverRide = PassengerRide(
+final _testDriverRide = UserRide(
     userId: 999999,
     userType: EqUserType.driver.index,
-    fromLoc: Location(lat: 12.0001, lng: 13.0001),
-    toLoc: Location(lat: 22.001, lng: 23.001),
+    start: const LatLng(12.0001, 13.0001),
+    finish: const LatLng(22.001, 23.001),
     endRadius: 777,
     date: DateTime.now().millisecondsSinceEpoch,
     fromTime: DateTime.now().millisecondsSinceEpoch,
     toTime: DateTime.now().millisecondsSinceEpoch,
     price: 1234.56);
+
+const _home = LatLng(55.9612917, 37.5230433);
+final _permBounds = LatLngBounds(
+    northeast: const LatLng(66.929090349231274, 46.053490489721305),
+    southwest: const LatLng(46.773135086917215, 25.72314728051424));
 
 void main() async {
   final backendless = BackendlessRestService();
@@ -47,7 +57,15 @@ void main() async {
   DBService dbService = backendless;
   dbService = supabase;
 
-  await testCreateDelete(dbService);
+  setUp(() async {
+    await generateRidesAround(dbService, _permBounds, 1000000, 1000000);
+  });
+
+  //await testCreateDelete(dbService);
+
+  test('Test heartbeat', () {
+    expect(1, 1);
+  }, timeout: const Timeout(Duration(days: 5)));
 }
 
 Future<void> testCreateDelete(DBService dbService) async {
@@ -58,16 +76,16 @@ Future<void> testCreateDelete(DBService dbService) async {
   var setRides = await dbService.getUserRides(_testPassengerRide.userId);
   var geohashRides = await dbService.getAllPassengerRides(
       geoHashes: GeoHasher()
-          .neighbors(GeoHasher().encode(
-          _testPassengerRide.toLoc.lng, _testPassengerRide.toLoc.lat,
-          precision: 5))
+          .neighbors(GeoHasher().encode(_testPassengerRide.finish.longitude,
+              _testPassengerRide.finish.latitude,
+              precision: 5))
           .values
           .toList());
   var geohashRides2 = await dbService.getAllPassengerRides(
       geoHashes: GeoHasher()
-          .neighbors(GeoHasher().encode(
-          _testPassengerRide2.toLoc.lng, _testPassengerRide2.toLoc.lat,
-          precision: 5))
+          .neighbors(GeoHasher().encode(_testPassengerRide2.finish.longitude,
+              _testPassengerRide2.finish.latitude,
+              precision: 5))
           .values
           .toList());
   await dbService.deleteUserRides(_testPassengerRide.userId);
@@ -96,13 +114,40 @@ Future<void> testCreateDelete(DBService dbService) async {
   });
 }
 
-Future<bool> generateDuplicateRides(
-    DBService db, PassengerRide r, int count) async {
-  PassengerRide getRide(int userId, double lat, double lng) => PassengerRide(
+Future<void> generateRidesAround(
+    DBService db, LatLngBounds bounds, int count, int userId) async {
+  for (var i = 0; i < count; ++i) {
+    final lat = bounds.southwest.latitude +
+        Random().nextDouble() *
+            (bounds.northeast.latitude - bounds.southwest.latitude);
+    final lng = bounds.southwest.longitude +
+        Random().nextDouble() *
+            (bounds.northeast.longitude - bounds.southwest.longitude);
+    final ride = UserRide(
+        userId: userId + i,
+        userType: EqUserType.passenger.index,
+        start: _home,
+        finish: LatLng(lat, lng),
+        endRadius: 500,
+        date: DateTime.now().millisecondsSinceEpoch,
+        fromTime: DateTime.now().millisecondsSinceEpoch,
+        toTime: DateTime.now().millisecondsSinceEpoch,
+        price: 100.0 + (Random().nextDouble() * 400.0).toPrecision(1));
+
+    await db.submitRide(ride);
+    if (i % 10 == 0) {
+      print('$i ${DateTime.now()}');
+      //group('Test heartbeat', ()
+    }
+  }
+}
+
+Future<bool> generateDuplicateRides(DBService db, UserRide r, int count) async {
+  UserRide getRide(int userId, double lat, double lng) => UserRide(
       userId: userId,
       userType: r.userType,
-      fromLoc: r.fromLoc,
-      toLoc: Location(lat: lat, lng: lng),
+      start: r.start,
+      finish: LatLng(lat, lng),
       endRadius: r.endRadius,
       date: r.date,
       fromTime: r.fromTime,
@@ -111,35 +156,39 @@ Future<bool> generateDuplicateRides(
 
   var u = 100;
   for (int i = 1; i < count; ++i) {
-    var ride = getRide(u++, r.toLoc.lat, r.toLoc.lng + i / 60);
+    var ride = getRide(u++, r.finish.latitude, r.finish.longitude + i / 60);
     await db.submitRide(ride);
   }
   for (int i = 1; i < count; ++i) {
-    var ride = getRide(u++, r.toLoc.lat, r.toLoc.lng - i / 60);
+    var ride = getRide(u++, r.finish.latitude, r.finish.longitude - i / 60);
     await db.submitRide(ride);
   }
   for (int i = 1; i < count; ++i) {
-    var ride = getRide(u++, r.toLoc.lat + i / 60, r.toLoc.lng);
+    var ride = getRide(u++, r.finish.latitude + i / 60, r.finish.longitude);
     await db.submitRide(ride);
   }
   for (int i = 1; i < count; ++i) {
-    var ride = getRide(u++, r.toLoc.lat - i / 60, r.toLoc.lng);
+    var ride = getRide(u++, r.finish.latitude - i / 60, r.finish.longitude);
     await db.submitRide(ride);
   }
   for (int i = 1; i < count; ++i) {
-    var ride = getRide(u++, r.toLoc.lat - i / 60, r.toLoc.lng - i / 60);
+    var ride =
+        getRide(u++, r.finish.latitude - i / 60, r.finish.longitude - i / 60);
     await db.submitRide(ride);
   }
   for (int i = 1; i < count; ++i) {
-    var ride = getRide(u++, r.toLoc.lat - i / 60, r.toLoc.lng + i / 60);
+    var ride =
+        getRide(u++, r.finish.latitude - i / 60, r.finish.longitude + i / 60);
     await db.submitRide(ride);
   }
   for (int i = 1; i < count; ++i) {
-    var ride = getRide(u++, r.toLoc.lat + i / 60, r.toLoc.lng - i / 60);
+    var ride =
+        getRide(u++, r.finish.latitude + i / 60, r.finish.longitude - i / 60);
     await db.submitRide(ride);
   }
   for (int i = 1; i < count; ++i) {
-    var ride = getRide(u++, r.toLoc.lat + i / 60, r.toLoc.lng + i / 60);
+    var ride =
+        getRide(u++, r.finish.latitude + i / 60, r.finish.longitude + i / 60);
     await db.submitRide(ride);
   }
   return true;

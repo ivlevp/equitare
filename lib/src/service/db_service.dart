@@ -1,3 +1,4 @@
+import 'package:equitare/src/models/user_ride.dart';
 import 'package:equitare/src/service/backendless_service.dart';
 import 'package:equitare/src/service/supabase_service.dart';
 
@@ -13,9 +14,10 @@ abstract class DBService {
     return SupabaseService();
   }
 
-  Future<void> setPassengerRide(PassengerRide ride);
+  Future<void> setPassengerRide(UserRide ride);
   Future<void> deleteUserRides(int userId);
-  Future<void> submitRide(PassengerRide ride);
-  Future<List<PassengerRide>> getAllPassengerRides({List<String>? geoHashes});
-  Future<List<PassengerRide>> getUserRides(int userId);
+  Future<void> submitRide(UserRide ride);
+  Future<List<UserRide>> getAllPassengerRides(
+      {List<String>? geoHashes, int limit = 20});
+  Future<List<UserRide>> getUserRides(int userId);
 }

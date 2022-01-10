@@ -74,7 +74,8 @@ class SearchBloc extends ChangeNotifier {
       suggestions =
           await _searchService.getAutocomplete(query, currentLocation);
     } on Exception catch (e) {
-      developer.log('Failed to request autocomplete query', name: _logSource, error: e);
+      developer.log('Failed to request autocomplete query',
+          name: _logSource, error: e);
       if (!Get.isSnackbarOpen) {
         Get.snackbar('Error'.tr, 'Failed to process request.'.tr,
             icon: const Icon(Icons.error_outline, color: Colors.redAccent),
@@ -105,7 +106,8 @@ class SearchBloc extends ChangeNotifier {
 
       GetStorage().write('history', convert.jsonEncode(history));
     } on Exception catch (e) {
-      developer.log('Failed to request autocomplete query $history', name: _logSource, error: e);
+      developer.log('Failed to request autocomplete query $history',
+          name: _logSource, error: e);
       Get.snackbar('Error'.tr, 'Failed to process request.'.tr,
           icon: const Icon(Icons.error_outline, color: Colors.redAccent),
           snackPosition: SnackPosition.BOTTOM);

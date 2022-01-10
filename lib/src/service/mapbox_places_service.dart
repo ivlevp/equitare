@@ -1,5 +1,4 @@
 import 'dart:convert' as convert;
-import 'dart:developer' as developer;
 
 import 'package:equitare/src/models/geometry.dart';
 import 'package:equitare/src/models/location.dart';
@@ -24,8 +23,6 @@ class MapBoxPlacesService implements SearchService {
         'geocoding/v5/mapbox.places/$query.json', queryParameters);
     var response = await http.get(url);
     var json = convert.jsonDecode(response.body);
-    developer.log(url.toString());
-    developer.log(response.body);
     var jsonResults = json['features'] as List;
     // ignore: unnecessary_lambdas
     return jsonResults.map((e) => fromJson(e)).toList();

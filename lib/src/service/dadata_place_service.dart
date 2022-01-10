@@ -1,5 +1,4 @@
 import 'dart:convert' as convert;
-import 'dart:developer' as developer;
 
 import 'package:equitare/src/models/geometry.dart';
 import 'package:equitare/src/models/location.dart';
@@ -30,8 +29,6 @@ class DadataPlacesService implements SearchService {
     var response =
         await http.post(url, body: convert.jsonEncode(body), headers: headers);
     var json = convert.jsonDecode(response.body);
-    developer.log(url.toString());
-    developer.log(response.body);
     var jsonResults = json['suggestions'] as List;
     // ignore: unnecessary_lambdas
     return jsonResults.map((dynamic place) => fromJson(place)).toList();

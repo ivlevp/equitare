@@ -2,6 +2,7 @@ import 'package:equitare/src/models/map_place.dart';
 import 'package:equitare/src/service/geo_math.dart';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:random_color/random_color.dart';
 
 class MapService {
   void init(int mapId, void Function(Set<Marker>) _updateMarkers) {
@@ -19,16 +20,39 @@ class MapService {
   void onCameraIdle() {}
 
   static const _homeMarker = 'home';
+  static const _maxRadius = 25000.0;
   //late ClusterManager _clusterManager;
   //final List<MapPlace> _places = [];
   final Set<Circle> circles = {};
   final Set<Marker> markers = {};
+  final Set<Polygon> polygons = {};
   final Set<Polyline> polylines = {};
+  Circle? targetCircle;
 
   void clearAll() {
     //_places.clear();
     markers.removeWhere((element) => element.markerId.value != _homeMarker);
     polylines.clear();
+    polygons.clear();
+  }
+
+  void clearTargetSelection() {
+    targetCircle = null;
+    circles.clear();
+  }
+
+  void placeTargetCircle(LatLng point, {double radius = 275.0}) {
+    //assert(canPlaceTargetCircle);
+    if (radius > _maxRadius) radius = _maxRadius;
+    targetCircle = Circle(
+        circleId: const CircleId('target'),
+        fillColor: Colors.blue.withOpacity(0.3),
+        strokeWidth: 1,
+        strokeColor: Colors.blue,
+        radius: radius,
+        center: point);
+    circles.clear();
+    circles.add(targetCircle!);
   }
 
   void addHomeMarker(LatLng pos) {
@@ -37,6 +61,25 @@ class MapService {
 
   void addTargetMarker(LatLng pos) {
     markers.add(Marker(markerId: const MarkerId('target'), position: pos));
+  }
+
+  void addMarker(LatLng pos) {
+    markers.add(Marker(markerId: MarkerId('marker.$pos'), position: pos));
+  }
+
+  void addPolygon(LatLng start, LatLng end) {
+    final LatLngBounds b = LatLngBounds(southwest: start, northeast: end);
+
+    polygons.add(Polygon(
+        polygonId: PolygonId('hash.${polygons.length}'),
+        points: [
+          LatLng(b.southwest.latitude, b.southwest.longitude),
+          LatLng(b.southwest.latitude, b.northeast.longitude),
+          LatLng(b.northeast.latitude, b.northeast.longitude),
+          LatLng(b.northeast.latitude, b.southwest.longitude),
+        ],
+        fillColor: Colors.green.withOpacity(0.3),
+        strokeWidth: 2));
   }
 
   void addPolyline(LatLng start, LatLng end) {
@@ -48,6 +91,46 @@ class MapService {
         points: GeoMath.buildQuadraticBezier(start, end)));
   }
 
+  void addRide(
+      int userId, LatLng start, LatLng stop, int radius, double price) {
+    markers.addAll([
+      Marker(markerId: MarkerId('userFrom$userId'), position: start),
+      Marker(
+          markerId: MarkerId('userTo$userId'),
+          position: stop,
+          infoWindow: InfoWindow(title: 'Цена: $price', snippet: '$userId'))
+    ]);
+
+    polylines.add(Polyline(
+        polylineId: PolylineId('ride$userId'),
+        width: 2,
+        geodesic: true,
+        color: RandomColor().randomColor(colorBrightness: ColorBrightness.dark),
+        points: GeoMath.buildQuadraticBezier(start, stop)));
+
+    circles.add(Circle(
+        circleId: CircleId('target$userId'),
+        fillColor: Colors.purple.withOpacity(0.3),
+        strokeWidth: 1,
+        strokeColor: Colors.purple,
+        radius: radius.toDouble(),
+        center: stop));
+  }
+/*
+  void onNewPassengerRide(PassengerRide ride) {
+    var c = Circle(
+        circleId: const CircleId('ride'),
+        fillColor: Colors.purple.withOpacity(0.3),
+        strokeWidth: 1,
+        strokeColor: Colors.purple,
+        radius: ride.endRadius.toDouble(),
+        center: GeoMath.latLng(ride.toLoc));
+    mapService.circles.clear();
+    mapService.circles.add(c);
+    if (mapService.targetCircle != null) {
+      mapService.circles.add(mapService.targetCircle!);
+    }
+*/
   /*
   Future<Marker> _markerBuilder(Cluster<MapPlace> cluster) async => Marker(
         markerId: MarkerId(cluster.getId()),
