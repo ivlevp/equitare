@@ -1,9 +1,9 @@
+import 'package:badges/badges.dart';
 import 'package:equitare/src/bloc/application_bloc.dart';
 import 'package:equitare/src/bloc/search_bloc.dart';
 import 'package:equitare/src/models/user.dart';
 import 'package:equitare/src/service/globals.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get_utils/src/extensions/internacionalization.dart';
 import 'package:provider/provider.dart';
 import 'package:weather_icons/weather_icons.dart';
 
@@ -70,7 +70,23 @@ class Sidebar extends StatelessWidget {
                   child: TabBar(
                       unselectedLabelColor: Colors.grey,
                       labelColor: Colors.blue,
-                      tabs: [Tab(text: 'Settings'.tr), Tab(text: 'Chats'.tr)])),
+                      tabs: [
+                        const Tab(icon: Icon(Icons.settings_outlined)),
+                        Tab(
+                          icon: Badge(
+                              shape: BadgeShape.circle,
+                              position: BadgePosition.topEnd(),
+                              borderRadius: BorderRadius.circular(100),
+                              child: const Icon(Icons.message_outlined),
+                              badgeContent: Container(
+                                height: 5,
+                                width: 5,
+                                decoration: const BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.white),
+                              )),
+                        )
+                      ])),
             ]),
           ));
 }
