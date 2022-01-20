@@ -3,6 +3,7 @@ import 'package:equitare/src/bloc/application_bloc.dart';
 import 'package:equitare/src/bloc/search_bloc.dart';
 import 'package:equitare/src/models/user.dart';
 import 'package:equitare/src/service/globals.dart';
+import 'package:equitare/src/ui/eq_chat.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:weather_icons/weather_icons.dart';
@@ -63,10 +64,9 @@ class Sidebar extends StatelessWidget {
                           ])
                       ])),
                 ]),
-                const Text('test')
+                EqChat()
               ])),
               SizedBox(
-                  height: 50,
                   child: TabBar(
                       unselectedLabelColor: Colors.grey,
                       labelColor: Colors.blue,

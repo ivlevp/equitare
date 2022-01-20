@@ -163,4 +163,14 @@ class BackendlessService implements DBService {
   Future<void> submitRide(UserRide ride) {
     throw UnimplementedError();
   }
+
+  @override
+  Future<void> submitMessage(Map<String, dynamic> msg) {
+    throw UnimplementedError();
+  }
+
+  @override
+  void subscribeChat(void Function(Map<String, dynamic> p1) callback) {
+    throw UnimplementedError();
+  }
 }

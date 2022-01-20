@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:catcher/catcher.dart';
+import 'package:equitare/src/bloc/chat_bloc.dart';
 import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/place.dart';
 import 'package:equitare/src/service/eq_translations.dart';
@@ -28,6 +29,9 @@ class App extends StatelessWidget {
             ChangeNotifierProvider(
                 create: (_) =>
                     SearchBloc(selectedPlace, currentLocation.stream)),
+            ChangeNotifierProvider(
+                create: (_) =>
+                    ChatBloc()),
           ],
           child: GetMaterialApp(
             title: 'Equitare'.tr,

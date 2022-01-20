@@ -7,6 +7,7 @@ enum DBServiceType { backendless, supabase }
 abstract class DBService {
   static const rideTable = 'eqRides';
   static const userTable = 'eqUsers';
+  static const messagesTable = 'eqMessages';
 
   static DBService getDbService(DBServiceType type) {
     if (type == DBServiceType.backendless) return BackendlessService();
@@ -20,4 +21,7 @@ abstract class DBService {
   Future<List<UserRide>> getAllPassengerRides(
       {List<String>? geoHashes, int limit = 20});
   Future<List<UserRide>> getUserRides(int userId);
+
+  Future<void> submitMessage(Map<String, dynamic> msg);
+  void subscribeChat(void Function(Map<String, dynamic>) callback);
 }

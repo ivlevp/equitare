@@ -57,6 +57,7 @@ dependencies:
   dart_geohash: ^2.0.1
   supabase: ^0.2.10
   badges: ^2.0.2
+  dash_chat: ^1.1.16
 
 dev_dependencies:
   flutter_test:
