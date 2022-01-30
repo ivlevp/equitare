@@ -1,105 +1,124 @@
 import 'package:equitare/src/bloc/application_bloc.dart';
+import 'package:equitare/src/models/user_ride.dart';
+import 'package:equitare/src/service/globals.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:get/get_utils/src/extensions/internacionalization.dart';
 
-class RideDetails extends StatelessWidget {
-  const RideDetails({Key? key}) : super(key: key);
+class RideDetails extends StatefulWidget {
+  RideDetails(this.appBloc, {Key? key})
+      : _min = DateTime.now().hour * 60 + DateTime.now().minute,
+        super(key: key) {
+    Globals().userRide = appBloc.buildRide(
+        DateTime.now().millisecondsSinceEpoch,
+        DateTime.now().add(const Duration(minutes: 30)).millisecondsSinceEpoch,
+        100);
+  }
+  final ApplicationBloc appBloc;
+  final textController = TextEditingController(text: '100');
+  final int _min;
 
   @override
-  Widget build(BuildContext context) => Consumer<ApplicationBloc>(
-      builder: (_, appBloc, __) => Center(
-              child: FloatingActionButton(
-            onPressed: () {
-              appBloc.submitRide();
-            },
-            child: const Icon(Icons.add),
-          )));
-}
+  createState() => RideDetailsState();
 
-/*
-  static String getTimeString(int value) {
+  static String getTimeString(int millisecondsSinceEpoch) {
+    final d = DateTime.fromMillisecondsSinceEpoch(millisecondsSinceEpoch);
+    int minutes = d.hour * 60 + d.minute;
+    return getTimeStringMinutes(minutes);
+  }
+
+  static String getTimeStringMinutes(int value) {
     final int hour = value ~/ 60;
     final int minutes = value % 60;
     return '${hour.toString().padLeft(2, "0")}:${minutes.toString().padLeft(2, "0")}';
   }
 
-  Widget _buildRideDetails(BuildContext context, LatLng point) {
-    final appBloc = Provider.of<ApplicationBloc>(context);
+  static String getRideTimeString(UserRide ride) =>
+      'Выезд с ${RideDetails.getTimeString(ride.fromTime)} по ${RideDetails.getTimeString(ride.toTime)}';
+}
 
-    return SizedBox(
-        height: 200,
-        child: Column(
-          children: [
-            Slider(
-              value: appState._radius,
-              min: 50,
-              max: 500,
-              divisions: 9,
-              activeColor: Colors.blue.withOpacity(0.54),
-              inactiveColor: Colors.blue.withOpacity(0.12),
-              label: "${appState._radius.round()}Рј",
-              onChanged: (value) {
-                appState.setRadius(value);
+class RideDetailsState extends State<RideDetails> {
+  RangeValues get _rideTime {
+    final s =
+        DateTime.fromMillisecondsSinceEpoch(Globals().userRide!.fromTime);
+    final e =
+        DateTime.fromMillisecondsSinceEpoch(Globals().userRide!.toTime);
+    return RangeValues((s.hour * 60 + s.minute).toDouble(),
+        (e.hour * 60 + e.minute).toDouble());
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+      height: 200,
+      child: Column(children: [
+        RangeSlider(
+          values: _rideTime,
+          min: widget._min.toDouble(),
+          max: 1440,
+          divisions: 96,
+          labels: RangeLabels(
+            RideDetails.getTimeStringMinutes(_rideTime.start.round()),
+            RideDetails.getTimeStringMinutes(_rideTime.end.round()),
+          ),
+          onChanged: (values) {
+            setState(() {
+              final ApplicationBloc appBloc = widget.appBloc;
+              final d = DateTime.now();
+              final start = DateTime(d.year, d.month, d.day,
+                  _rideTime.start ~/ 60, _rideTime.start.toInt() % 60);
+              final end = DateTime(d.year, d.month, d.day, _rideTime.end ~/ 60,
+                  _rideTime.end.toInt() % 60);
+              Globals().userRide = appBloc.buildRide(start.millisecondsSinceEpoch,
+                  end.millisecondsSinceEpoch, Globals().userRide!.price);
+            });
+          },
+        ),
+        Text(RideDetails.getRideTimeString(Globals().userRide!)),
+        const SizedBox(height: 10),
+        const Divider(),
+        const SizedBox(height: 10),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+          Row(children: [
+            IconButton(
+              icon: const Icon(Icons.remove),
+              onPressed: () {
+                final ApplicationBloc appBloc = widget.appBloc;
+                if (Globals().userRide!.price > 50) {
+                  setState(() {
+                    Globals().userRide = appBloc.buildRide(
+                        Globals().userRide!.fromTime,
+                        Globals().userRide!.toTime,
+                        Globals().userRide!.price - 25);
+                    widget.textController.text =
+                        Globals().userRide!.price.toStringAsFixed(0);
+                  });
+                }
               },
             ),
-            RangeSlider(
-                values: appState._rideTime,
-                min: appState._rideMinTime.toDouble(),
-                max: 1440,
-                divisions: 96,
-                labels: RangeLabels(
-                  getTimeString(appState._rideTime.start.round()),
-                  getTimeString(appState._rideTime.end.round()),
-                ),
-                onChanged: (values) {
-                  appState.setRideTime(values);
-                }),
-            Text(
-              "Р’С‹РµР·Рґ СЃ ${getTimeString(appState._rideTime.start.round())} РїРѕ ${getTimeString(appState._rideTime.end.round())}",
+            TextFormField(
+              controller: widget.textController,
+              maxLines: 1,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                  constraints: const BoxConstraints.tightFor(width: 80.0),
+                  border: const OutlineInputBorder(),
+                  labelText: 'Price'.tr,
+                  suffixText: 'r.'.tr),
             ),
-            const SizedBox(height: 10),
-            _buildPriceRow(context)
-          ],
-        ));
-  }
-
-  Widget _buildPriceRow(BuildContext context) {
-    final ApplicationState appState = Provider.of<ApplicationState>(context);
-    return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-      Row(children: [
-        IconButton(
-          icon: const Icon(Icons.remove),
-          onPressed: () => appState.decPrice(),
-        ),
-        TextFormField(
-          initialValue: appState._price.toString(),
-          maxLines: 1,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-              constraints: BoxConstraints.tightFor(width: 80.0),
-              border: OutlineInputBorder(),
-              labelText: "Р¦РµРЅР°",
-              suffixText: "Р "),
-        ),
-        IconButton(
-          icon: const Icon(Icons.add),
-          onPressed: () => appState.incPrice(),
-        )
-      ]),
-      Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-        FloatingActionButton(
-            child: const Icon(Icons.add, color: Colors.white),
-            onPressed: () {
-              appState.submitRide();
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).hideCurrentSnackBar();
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                  behavior: SnackBarBehavior.floating,
-                  content: Text(
-                      "Р’Р°С€Р° РїРѕРµР·РґРєР° Р·Р°РїР»Р°РЅРёСЂРѕРІР°РЅР°. РћР¶РёРґР°Р№С‚Рµ РїСЂРёРіР»Р°С€РµРЅРёСЏ.")));
-            })
-      ]),
-    ]);
-  }
+            IconButton(
+              icon: const Icon(Icons.add),
+              onPressed: () {
+                setState(() {
+                  final ApplicationBloc appBloc = widget.appBloc;
+                  Globals().userRide = appBloc.buildRide(
+                      Globals().userRide!.fromTime,
+                      Globals().userRide!.toTime,
+                      Globals().userRide!.price + 25);
+                  widget.textController.text =
+                      Globals().userRide!.price.toStringAsFixed(0);
+                });
+              },
+            )
+          ])
+        ]),
+      ]));
 }
-*/

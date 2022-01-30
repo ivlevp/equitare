@@ -1,5 +1,8 @@
 import 'package:equitare/src/models/user.dart';
+import 'package:equitare/src/models/user_ride.dart';
 import 'package:equitare/src/service/db_service.dart';
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 class Globals {
   factory Globals() => _globals;
@@ -21,4 +24,13 @@ class Globals {
   User _user = User.empty();
   final DBService _dbService = DBService.getDbService(DBServiceType.supabase);
   bool _isLoading = false;
+  UserRide? userRide;
+
+  void showError(String msg) {
+    if (!Get.isSnackbarOpen) {
+      Get.snackbar('Error'.tr, msg,
+          icon: const Icon(Icons.error_outline, color: Colors.redAccent),
+          snackPosition: SnackPosition.BOTTOM);
+    }
+  }
 }

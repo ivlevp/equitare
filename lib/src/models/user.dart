@@ -1,3 +1,5 @@
+import 'package:get/get_utils/src/extensions/internacionalization.dart';
+
 enum EqDbColumn {
   eqId,
   eqDate,
@@ -17,17 +19,20 @@ enum EqDbColumn {
   eqMessage,
   eqOwnerId,
   eqOppId,
+  eqRideId,
 }
 
 int dateOrInt(var v) => v is DateTime ? v.millisecondsSinceEpoch : v;
 
-enum EqUser { sofia, pasha, alex, alice, driver }
+enum EqUser { system, sofia, pasha, alex, alice, driver }
 
 extension EqUserFriendly on EqUser {
   get name {
     switch (this) {
+      case EqUser.system:
+        return 'System'.tr;
       case EqUser.driver:
-        return 'Driver';
+        return 'Driver'.tr;
       case EqUser.sofia:
         return 'Соня';
       case EqUser.pasha:

@@ -15,13 +15,13 @@ abstract class DBService {
     return SupabaseService();
   }
 
-  Future<void> setPassengerRide(UserRide ride);
+  Future<int> setPassengerRide(UserRide ride);
   Future<void> deleteUserRides(int userId);
-  Future<void> submitRide(UserRide ride);
+  Future<int> submitRide(UserRide ride);
   Future<List<UserRide>> getAllPassengerRides(
       {List<String>? geoHashes, int limit = 20});
   Future<List<UserRide>> getUserRides(int userId);
 
   Future<void> submitMessage(Map<String, dynamic> msg);
-  void subscribeChat(void Function(Map<String, dynamic>) callback);
+  Future<void> subscribeChat(int rideId, void Function(Map<String, dynamic>) callback);
 }

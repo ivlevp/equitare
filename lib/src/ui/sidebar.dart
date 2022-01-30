@@ -3,7 +3,6 @@ import 'package:equitare/src/bloc/application_bloc.dart';
 import 'package:equitare/src/bloc/search_bloc.dart';
 import 'package:equitare/src/models/user.dart';
 import 'package:equitare/src/service/globals.dart';
-import 'package:equitare/src/ui/eq_chat.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:weather_icons/weather_icons.dart';
@@ -43,7 +42,7 @@ class Sidebar extends StatelessWidget {
                   Container(
                       padding: const EdgeInsets.only(right: 10),
                       child: Column(children: [
-                        for (var user in EqUser.values)
+                        for (var user in EqUser.values.sublist(1))
                           Row(children: [
                             Expanded(
                                 child: RadioListTile<EqUser>(
@@ -64,29 +63,28 @@ class Sidebar extends StatelessWidget {
                           ])
                       ])),
                 ]),
-                EqChat()
+                const Text('test')
               ])),
               SizedBox(
                   child: TabBar(
                       unselectedLabelColor: Colors.grey,
                       labelColor: Colors.blue,
                       tabs: [
-                        const Tab(icon: Icon(Icons.settings_outlined)),
-                        Tab(
-                          icon: Badge(
-                              shape: BadgeShape.circle,
-                              position: BadgePosition.topEnd(),
-                              borderRadius: BorderRadius.circular(100),
-                              child: const Icon(Icons.message_outlined),
-                              badgeContent: Container(
-                                height: 5,
-                                width: 5,
-                                decoration: const BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: Colors.white),
-                              )),
-                        )
-                      ])),
+                    const Tab(icon: Icon(Icons.settings_outlined)),
+                    Tab(
+                      icon: Badge(
+                          shape: BadgeShape.circle,
+                          position: BadgePosition.topEnd(),
+                          borderRadius: BorderRadius.circular(100),
+                          child: const Icon(Icons.message_outlined),
+                          badgeContent: Container(
+                            height: 5,
+                            width: 5,
+                            decoration: const BoxDecoration(
+                                shape: BoxShape.circle, color: Colors.white),
+                          )),
+                    )
+                  ])),
             ]),
           ));
 }

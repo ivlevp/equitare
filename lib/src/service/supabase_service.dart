@@ -3,13 +3,16 @@ import 'dart:developer' as developer;
 import 'package:equitare/src/models/user.dart';
 import 'package:equitare/src/models/user_ride.dart';
 import 'package:equitare/src/service/db_service.dart';
+import 'package:equitare/src/service/globals.dart';
+import 'package:get/get_utils/src/extensions/internacionalization.dart';
 import 'package:supabase/supabase.dart' as sb;
 
 class SupabaseService implements DBService {
   SupabaseService() {
-//    saveUsers();
+    //saveUsers();
   }
   final sb.SupabaseClient client = sb.SupabaseClient(_url, _key);
+  sb.RealtimeSubscription? chatSubscription;
   static const _url = 'https://axztcboqcqddlccvytgs.supabase.co';
   static const _key =
       'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaWF0IjoxNjQwODk0Njg0LCJleHAiOjE5NTY0NzA2ODR9.RsWRvn5DsgWwF2duBkk6ae1vEclkgJAlQ9rYjJJqm_c';
@@ -17,16 +20,20 @@ class SupabaseService implements DBService {
   String get _logSource => runtimeType.toString();
 
   @override
-  Future<sb.PostgrestResponse> setPassengerRide(UserRide ride) async {
+  Future<int> setPassengerRide(UserRide ride) async {
     await deleteUserRides(ride.userId);
     return await submitRide(ride);
   }
 
   @override
-  Future<sb.PostgrestResponse> submitRide(UserRide ride) async {
+  Future<int> submitRide(UserRide ride) async {
     final response =
         await client.from(DBService.rideTable).insert(ride.toJson()).execute();
-    return response;
+    if (response.error != null) {
+      Globals().showError('Failed to process request.'.tr);
+      return Future.error(response);
+    }
+    return response.data[0][EqDbColumn.eqId.name];
   }
 
   @override
@@ -72,26 +79,46 @@ class SupabaseService implements DBService {
   }
 
   @override
-  void subscribeChat(void Function(Map<String, dynamic>) callback) {
-    client.from(DBService.messagesTable).on(sb.SupabaseEventTypes.insert,
-        (payload) {
+  Future<void> subscribeChat(int rideId, void Function(Map<String, dynamic>) callback) async {
+    if (chatSubscription != null) {
+      int o = await client.removeSubscription(chatSubscription!);
+      developer.log('Removing subscription ${chatSubscription!.topic} $o', name: _logSource);
+    }
+
+    chatSubscription = client
+        .from(
+            '${DBService.messagesTable}:${EqDbColumn.eqRideId.name}=eq.$rideId')
+        .on(sb.SupabaseEventTypes.insert, (payload) {
       if (payload.newRecord != null) callback(payload.newRecord!);
     }).subscribe((String event, {String? errorMsg}) {
-      developer.log('Failed to subscribe $event',
-          name: _logSource, error: errorMsg);
+      if (errorMsg != null) {
+        developer.log('Failed to subscribe $event', name: _logSource, error: errorMsg);
+      }
+      else {
+        developer.log('DB subscribe $event', name: _logSource);
+      }
     });
+    for (int i = 0; i < 10; ++i) {
+      if (chatSubscription!.canPush()) return;
+      await Future.delayed(const Duration(seconds: 1));
+    }
+    developer.log('DB subscription', name: _logSource, error: 'Failed to wait for push availability.');
   }
 
   @override
   Future<sb.PostgrestResponse> submitMessage(Map<String, dynamic> msg) async {
     final response =
         await client.from(DBService.messagesTable).insert(msg).execute();
+    if (response.error != null) {
+      Globals().showError('Failed to submit message.'.tr);
+      return Future.error(response);
+    }
     return response;
   }
 
   void saveUsers() async {
     for (var user in EqUser.values) {
-      var u = User(
+      final u = User(
           id: user.index,
           type:
               user == EqUser.driver ? EqUserType.driver : EqUserType.passenger,

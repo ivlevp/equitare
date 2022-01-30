@@ -50,7 +50,7 @@ class UserRide {
   String toString() => convert.jsonEncode(toJson());
 
   final RideStatus status;
-  final int id = 0;
+  int id = 0;
   final int userId;
   final int userType;
   final String fromGeohash;

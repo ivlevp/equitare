@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:developer' as developer;
-import 'dart:math';
 
 import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/place.dart';
@@ -11,14 +10,14 @@ import 'package:equitare/src/service/geolocator_service.dart';
 import 'package:equitare/src/service/globals.dart';
 import 'package:equitare/src/service/map_service.dart';
 import 'package:equitare/src/service/weather_service.dart';
+import 'package:equitare/src/ui/ride_details.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:sliding_up_panel/sliding_up_panel.dart';
 
 class ApplicationBloc with ChangeNotifier {
-  ApplicationBloc(this._selectedPlace, this.currentLocation) {
+  ApplicationBloc(this._selectedPlaceStream, this.currentLocation, this._userRideStream) {
     var u = GetStorage().read('user');
     if (u != null) {
       try {
@@ -32,9 +31,8 @@ class ApplicationBloc with ChangeNotifier {
       }
     }
 
-    _selectedPlace.stream.listen(_goToPlace);
-    _passengerRides.stream.listen(onNewPassengerRide);
-
+    _selectedPlaceStream.stream.listen(_goToPlace);
+    _userRideStream.stream.listen(_onUserRide);
     currentLocation.stream.listen((location) {
       currentLocationValue = location;
       weather.init(location);
@@ -44,14 +42,12 @@ class ApplicationBloc with ChangeNotifier {
   }
 
   final _geolocatorService = GeolocatorService();
-  final panelController = PanelController();
   final StreamController<Location> currentLocation;
-  final StreamController<UserRide> _passengerRides =
-      StreamController<UserRide>();
   final Completer<GoogleMapController> _mapController =
       Completer<GoogleMapController>();
   final MapService mapService = MapService();
-  final StreamController<Place> _selectedPlace;
+  final StreamController<Place> _selectedPlaceStream;
+  final StreamController<UserRide> _userRideStream;
   final WeatherService weather = WeatherService();
 
   Location? currentLocationValue;
@@ -64,6 +60,11 @@ class ApplicationBloc with ChangeNotifier {
   static const _minimalDistance = 1000.0;
   bool hasShownGotoPlaceHint = false;
   var _volumeLevel = 0.0;
+  int bottomNavIndex = 0;
+  void setBottomIndex(int i) {
+    bottomNavIndex = i;
+    notifyListeners();
+  }
 
   VoidCallback? _afterCameraMove;
   bool get canPlaceTargetCircle => mapService.markers.length == 1;
@@ -129,7 +130,6 @@ class ApplicationBloc with ChangeNotifier {
 
   void goHome() {
     developer.log('goHome()', name: _logSource);
-    panelController.close();
     if (showAddRideButton) {
       _clearAll();
       notifyListeners();
@@ -156,21 +156,43 @@ class ApplicationBloc with ChangeNotifier {
     }
   }
 
-  void submitRide() {
-    final ride = UserRide(
-        start: currentLatLng,
-        finish: mapService.targetCircle!.center,
-        userId: Globals().user.id,
-        userType: Globals().user.type.index,
-        endRadius: mapService.targetCircle!.radius.round(),
-        date: DateTime.now().millisecondsSinceEpoch,
-        fromTime: DateTime.now().millisecondsSinceEpoch,
-        toTime: DateTime.now().millisecondsSinceEpoch,
-        price: 100.0 + (Random().nextDouble() * 400.0).toPrecision(1));
+  UserRide buildRide(int fromTime, int toTime, double price) => UserRide(
+      start: currentLatLng,
+      finish: mapService.targetCircle!.center,
+      userId: Globals().user.id,
+      userType: Globals().user.type.index,
+      endRadius: mapService.targetCircle!.radius.round(),
+      date: DateTime.now().millisecondsSinceEpoch,
+      fromTime: fromTime,
+      toTime: toTime,
+      price: price);
 
-    Globals().dbService.setPassengerRide(ride);
+  void addRide() {
+    Get.defaultDialog(
+        title: 'Ride details'.tr,
+        textConfirm: 'Submit'.tr,
+        textCancel: 'Cancel'.tr,
+        content: RideDetails(this),
+        radius: 10,
+        barrierDismissible: false,
+        onCancel: () {
+          onDeleteRide();
+          Get.back();
+        },
+        onConfirm: () {
+          showAddRideButton = false;
+          Get.back();
+          submitRide();
+        });
+  }
 
-    if (panelController.isPanelOpen) panelController.close();
+  void submitRide() async {
+    Globals().userRide!.id = await Globals().dbService.setPassengerRide(Globals().userRide!);
+    _userRideStream.add(Globals().userRide!);
+  }
+
+  void _onUserRide(UserRide ride) {
+    developer.log('New user ride ${ride.id}', name: _logSource);
 
     _afterCameraMove = null;
     mapService.markers.clear();
@@ -189,6 +211,7 @@ class ApplicationBloc with ChangeNotifier {
           icon: const Icon(Icons.info_outlined, color: Colors.greenAccent),
           snackPosition: SnackPosition.BOTTOM);
     }
+    notifyListeners();
   }
 
   void onMapTap(LatLng point) async {
@@ -202,10 +225,6 @@ class ApplicationBloc with ChangeNotifier {
           snackPosition: SnackPosition.BOTTOM);
 
       return;
-    }
-
-    if (!panelController.isPanelOpen && canPlaceTargetCircle) {
-      //panelController.open();
     }
 
     //if (canPlaceTargetCircle)
@@ -306,7 +325,6 @@ class ApplicationBloc with ChangeNotifier {
     GetStorage().write('user', Globals().user.toJson());
 
     _clearAll();
-    panelController.close();
 
     if (Globals().user.isDriver) {
       //_loadDriverMap();
@@ -425,14 +443,13 @@ class ApplicationBloc with ChangeNotifier {
   }
 
   void onDeleteRide() {
+    Globals().userRide = null;
     _clearAll();
     notifyListeners();
   }
 
   void onAddRide() {
-    showAddRideButton = false;
-    submitRide();
-    notifyListeners();
+    addRide();
   }
 
   void onResetUserData(int userId) {

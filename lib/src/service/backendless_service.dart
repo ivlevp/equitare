@@ -75,7 +75,7 @@ class BackendlessService implements DBService {
   //final StreamSink<PassengerRide> passengerRides;
 
   @override
-  Future<void> setPassengerRide(UserRide ride) async {
+  Future<int> setPassengerRide(UserRide ride) async {
     try {
       await Backendless.data
           .of(DBService.rideTable)
@@ -98,6 +98,7 @@ class BackendlessService implements DBService {
       developer.log('Failed to save PassengerRide $ride',
           name: _logSource, error: e);
     }
+    return 0;
   }
 
   @override
@@ -160,7 +161,7 @@ class BackendlessService implements DBService {
   }
 
   @override
-  Future<void> submitRide(UserRide ride) {
+  Future<int> submitRide(UserRide ride) {
     throw UnimplementedError();
   }
 
@@ -170,7 +171,7 @@ class BackendlessService implements DBService {
   }
 
   @override
-  void subscribeChat(void Function(Map<String, dynamic> p1) callback) {
+  Future<void> subscribeChat(int rideId, void Function(Map<String, dynamic> p1) callback) {
     throw UnimplementedError();
   }
 }

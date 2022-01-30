@@ -42,7 +42,6 @@ dependencies:
   material_floating_search_bar: ^0.3.6
   http: ^0.13.4
   implicitly_animated_reorderable_list: ^0.4.2
-  sliding_up_panel: ^2.0.0+1
   location: ^4.3.0
   catcher: ^0.6.9
   get_storage: ^2.0.3
@@ -55,9 +54,10 @@ dependencies:
   random_color: ^1.0.6-nullsafety
   google_maps_cluster_manager: ^3.0.0+1
   dart_geohash: ^2.0.1
-  supabase: ^0.2.10
+  supabase: ^0.2.14
   badges: ^2.0.2
-  dash_chat: ^1.1.16
+  dash_chat_2: ^0.0.3
+  intl: ^0.17.0
 
 dev_dependencies:
   flutter_test:

@@ -25,9 +25,10 @@ class BackendlessRestService implements DBService {
   }
 
   @override
-  Future<void> submitRide(UserRide ride) async {
+  Future<int> submitRide(UserRide ride) async {
     var url = Uri.https('eu-api.backendless.com', '$_appId/$_key/data/eqRides');
     await http.post(url, body: convert.jsonEncode(ride.toJson()));
+    return 0;
   }
 
   @override
