@@ -42,8 +42,13 @@ class RideDetailsState extends State<RideDetails> {
         DateTime.fromMillisecondsSinceEpoch(Globals().userRide!.fromTime);
     final e =
         DateTime.fromMillisecondsSinceEpoch(Globals().userRide!.toTime);
-    return RangeValues((s.hour * 60 + s.minute).toDouble(),
+    var res = RangeValues((s.hour * 60 + s.minute).toDouble(),
         (e.hour * 60 + e.minute).toDouble());
+    if (res.end < res.start) {
+      res = RangeValues((s.hour * 60 + s.minute).toDouble(),
+        (s.hour * 60 + s.minute).toDouble());
+    }
+    return res;
   }
 
   @override

@@ -14,6 +14,8 @@ class EqTranslations extends Translations {
           'Map': 'Карта',
           'Price': 'Цена',
           'r.': 'р.',
+          'Invite': 'Пригласить',
+          'Reject': 'Отказать',
           'System': 'Система',
           'Driver': 'Водитель',
           'Your ride request has been submitted.':

@@ -15,6 +15,9 @@ class EqChat extends StatelessWidget {
             currentUser: ChatBloc.user,
             messages: chatBloc.messages,
             messageOptions: ChatBloc.messageOptions,
-            readOnly: Globals().userRide == null,
+            quickReplyOptions: QuickReplyOptions(
+                onTapQuickReply: chatBloc.quickReply
+            ),
+            readOnly: Globals().userRide == null || chatBloc.needReply,
           )));
 }
