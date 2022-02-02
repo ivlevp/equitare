@@ -9,9 +9,11 @@ class RideDetails extends StatefulWidget {
       : _min = DateTime.now().hour * 60 + DateTime.now().minute,
         super(key: key) {
     Globals().userRide = appBloc.buildRide(
-        DateTime.now().millisecondsSinceEpoch,
-        DateTime.now().add(const Duration(minutes: 30)).millisecondsSinceEpoch,
-        100);
+        fromTime: DateTime.now().millisecondsSinceEpoch,
+        toTime: DateTime.now()
+            .add(const Duration(minutes: 30))
+            .millisecondsSinceEpoch,
+        price: 100);
   }
   final ApplicationBloc appBloc;
   final textController = TextEditingController(text: '100');
@@ -37,16 +39,20 @@ class RideDetails extends StatefulWidget {
 }
 
 class RideDetailsState extends State<RideDetails> {
+  @override
+  void dispose() {
+    widget.textController.dispose();
+    super.dispose();
+  }
+
   RangeValues get _rideTime {
-    final s =
-        DateTime.fromMillisecondsSinceEpoch(Globals().userRide!.fromTime);
-    final e =
-        DateTime.fromMillisecondsSinceEpoch(Globals().userRide!.toTime);
+    final s = DateTime.fromMillisecondsSinceEpoch(Globals().userRide!.fromTime);
+    final e = DateTime.fromMillisecondsSinceEpoch(Globals().userRide!.toTime);
     var res = RangeValues((s.hour * 60 + s.minute).toDouble(),
         (e.hour * 60 + e.minute).toDouble());
     if (res.end < res.start) {
       res = RangeValues((s.hour * 60 + s.minute).toDouble(),
-        (s.hour * 60 + s.minute).toDouble());
+          (s.hour * 60 + s.minute).toDouble());
     }
     return res;
   }
@@ -68,12 +74,13 @@ class RideDetailsState extends State<RideDetails> {
             setState(() {
               final ApplicationBloc appBloc = widget.appBloc;
               final d = DateTime.now();
-              final start = DateTime(d.year, d.month, d.day,
-                  _rideTime.start ~/ 60, _rideTime.start.toInt() % 60);
-              final end = DateTime(d.year, d.month, d.day, _rideTime.end ~/ 60,
-                  _rideTime.end.toInt() % 60);
-              Globals().userRide = appBloc.buildRide(start.millisecondsSinceEpoch,
-                  end.millisecondsSinceEpoch, Globals().userRide!.price);
+              final start = DateTime(d.year, d.month, d.day, values.start ~/ 60,
+                  values.start.toInt() % 60);
+              final end = DateTime(d.year, d.month, d.day, values.end ~/ 60,
+                  values.end.toInt() % 60);
+              Globals().userRide = appBloc.buildRide(
+                  fromTime: start.millisecondsSinceEpoch,
+                  toTime: end.millisecondsSinceEpoch);
             });
           },
         ),
@@ -90,19 +97,20 @@ class RideDetailsState extends State<RideDetails> {
                 if (Globals().userRide!.price > 50) {
                   setState(() {
                     Globals().userRide = appBloc.buildRide(
-                        Globals().userRide!.fromTime,
-                        Globals().userRide!.toTime,
-                        Globals().userRide!.price - 25);
+                        price: Globals().userRide!.price - 25);
                     widget.textController.text =
                         Globals().userRide!.price.toStringAsFixed(0);
                   });
                 }
               },
             ),
-            TextFormField(
+            TextField(
               controller: widget.textController,
-              maxLines: 1,
               keyboardType: TextInputType.number,
+              onChanged: (String v) {
+                Globals().userRide =
+                    widget.appBloc.buildRide(price: double.tryParse(v));
+              },
               decoration: InputDecoration(
                   constraints: const BoxConstraints.tightFor(width: 80.0),
                   border: const OutlineInputBorder(),
@@ -114,10 +122,8 @@ class RideDetailsState extends State<RideDetails> {
               onPressed: () {
                 setState(() {
                   final ApplicationBloc appBloc = widget.appBloc;
-                  Globals().userRide = appBloc.buildRide(
-                      Globals().userRide!.fromTime,
-                      Globals().userRide!.toTime,
-                      Globals().userRide!.price + 25);
+                  Globals().userRide =
+                      appBloc.buildRide(price: Globals().userRide!.price + 25);
                   widget.textController.text =
                       Globals().userRide!.price.toStringAsFixed(0);
                 });

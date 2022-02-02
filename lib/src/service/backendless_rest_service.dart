@@ -1,5 +1,6 @@
 import 'dart:convert' as convert;
 
+import 'package:equitare/src/models/user.dart';
 import 'package:equitare/src/models/user_ride.dart';
 import 'package:equitare/src/service/db_service.dart';
 import 'package:http/http.dart' as http;
@@ -9,7 +10,7 @@ class BackendlessRestService implements DBService {
   final String _appId = '5515B768-7702-2402-FFEF-1899C3291D00';
 
   @override
-  Future<List<UserRide>> getAllPassengerRides(
+  Future<List<UserRide>> getRides(EqUserType userType,
       {List<String>? geoHashes, int? limit}) async {
     final queryParameters = {
       'pageSize': '100',

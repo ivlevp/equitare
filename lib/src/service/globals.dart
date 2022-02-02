@@ -33,4 +33,15 @@ class Globals {
           snackPosition: SnackPosition.BOTTOM);
     }
   }
+
+  Future<User> getUser(int userId) async {
+    User? u = _users[userId];
+    if (u != null) return u;
+    u = await _dbService.getUser(userId);
+    if (_users.length > 1000) _users.clear();
+    _users[userId] = u;
+    return u;
+  }
+
+  final Map<int, User> _users = {};
 }

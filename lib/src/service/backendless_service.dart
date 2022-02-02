@@ -118,7 +118,7 @@ class BackendlessService implements DBService {
   }
 
   @override
-  Future<List<UserRide>> getAllPassengerRides(
+  Future<List<UserRide>> getRides(EqUserType userType,
       {List<String>? geoHashes, int limit = 20}) async {
     const int count = 99;
     List<UserRide> res = [];
@@ -161,17 +161,5 @@ class BackendlessService implements DBService {
   }
 
   @override
-  Future<int> submitRide(UserRide ride) {
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<void> submitMessage(Map<String, dynamic> msg) {
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<void> subscribeChat(int rideId, void Function(Map<String, dynamic> p1) callback) {
-    throw UnimplementedError();
-  }
+  noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

@@ -22,7 +22,8 @@ class UserRide {
         toGeohash = GeoMath.geohash(finish);
 
   UserRide.fromJson(Map ride)
-      : status = RideStatus.values[fromMap(EqDbColumn.eqStatus, ride)],
+      : id = fromMap(EqDbColumn.eqId, ride),
+        status = RideStatus.values[fromMap(EqDbColumn.eqStatus, ride)],
         userId = fromMap(EqDbColumn.eqUserId, ride),
         userType = fromMap(EqDbColumn.eqUserType, ride),
         fromGeohash = fromMap(EqDbColumn.eqFromGeohash, ride),

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:developer' as developer;
 
+import 'package:equitare/src/bloc/chat_bloc.dart';
+import 'package:equitare/src/bloc/ride_bloc.dart';
 import 'package:equitare/src/models/location.dart';
 import 'package:equitare/src/models/place.dart';
 import 'package:equitare/src/models/user.dart';
@@ -17,11 +19,18 @@ import 'package:get_storage/get_storage.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 class ApplicationBloc with ChangeNotifier {
-  ApplicationBloc(this._selectedPlaceStream, this.currentLocation, this._userRideStream) {
+  ApplicationBloc(
+      this._selectedPlaceStream,
+      this.currentLocation,
+      StreamController<int> currentUser,
+      StreamController<EqChatNotification> chatNotifications)
+      : _currentUser = currentUser,
+        _rideBloc = RideBloc(currentUser, chatNotifications) {
     var u = GetStorage().read('user');
     if (u != null) {
       try {
         Globals().setUser(User.fromJson(u));
+        _currentUser.add(Globals().user.id);
         // ignore: avoid_catching_errors
       } on TypeError catch (e) {
         developer.log('Failed to load user, type error',
@@ -32,7 +41,6 @@ class ApplicationBloc with ChangeNotifier {
     }
 
     _selectedPlaceStream.stream.listen(_goToPlace);
-    _userRideStream.stream.listen(_onUserRide);
     currentLocation.stream.listen((location) {
       currentLocationValue = location;
       weather.init(location);
@@ -47,8 +55,9 @@ class ApplicationBloc with ChangeNotifier {
       Completer<GoogleMapController>();
   final MapService mapService = MapService();
   final StreamController<Place> _selectedPlaceStream;
-  final StreamController<UserRide> _userRideStream;
+  final StreamController<int> _currentUser;
   final WeatherService weather = WeatherService();
+  final RideBloc _rideBloc;
 
   Location? currentLocationValue;
   bool passenger = true;
@@ -156,16 +165,16 @@ class ApplicationBloc with ChangeNotifier {
     }
   }
 
-  UserRide buildRide(int fromTime, int toTime, double price) => UserRide(
+  UserRide buildRide({int? fromTime, int? toTime, double? price}) => UserRide(
       start: currentLatLng,
       finish: mapService.targetCircle!.center,
       userId: Globals().user.id,
       userType: Globals().user.type.index,
       endRadius: mapService.targetCircle!.radius.round(),
       date: DateTime.now().millisecondsSinceEpoch,
-      fromTime: fromTime,
-      toTime: toTime,
-      price: price);
+      fromTime: fromTime ?? Globals().userRide!.fromTime,
+      toTime: toTime ?? Globals().userRide!.toTime,
+      price: price ?? Globals().userRide!.price);
 
   void addRide() {
     Get.defaultDialog(
@@ -181,14 +190,17 @@ class ApplicationBloc with ChangeNotifier {
         },
         onConfirm: () {
           showAddRideButton = false;
+          Globals().setLoading(true);
           Get.back();
           submitRide();
         });
   }
 
   void submitRide() async {
-    Globals().userRide!.id = await Globals().dbService.setPassengerRide(Globals().userRide!);
-    _userRideStream.add(Globals().userRide!);
+    Globals().userRide!.id =
+        await Globals().dbService.setPassengerRide(Globals().userRide!);
+    _onUserRide(Globals().userRide!);
+    _rideBloc.onUserRide(Globals().userRide!);
   }
 
   void _onUserRide(UserRide ride) {
@@ -211,6 +223,7 @@ class ApplicationBloc with ChangeNotifier {
           icon: const Icon(Icons.info_outlined, color: Colors.greenAccent),
           snackPosition: SnackPosition.BOTTOM);
     }
+    Globals().setLoading(false);
     notifyListeners();
   }
 
@@ -323,6 +336,7 @@ class ApplicationBloc with ChangeNotifier {
         updated: DateTime.now()));
 
     GetStorage().write('user', Globals().user.toJson());
+    _currentUser.add(Globals().user.id);
 
     _clearAll();
 
@@ -346,7 +360,8 @@ class ApplicationBloc with ChangeNotifier {
 
   // ignore: unused_element
   void _loadDriverMap() async {
-    List<UserRide> rides = await Globals().dbService.getAllPassengerRides();
+    List<UserRide> rides =
+        await Globals().dbService.getRides(EqUserType.passenger);
     _loadRides(rides);
   }
 
@@ -365,7 +380,7 @@ class ApplicationBloc with ChangeNotifier {
     developer.log('closeHash=$closeHash', name: _logSource);
     List<UserRide> close = await Globals()
         .dbService
-        .getAllPassengerRides(geoHashes: neighbors.values.toList());
+        .getRides(EqUserType.passenger, geoHashes: neighbors.values.toList());
 
     void addMark(UserRide ride, int type) {
       mapService.circles.add(Circle(
@@ -398,7 +413,7 @@ class ApplicationBloc with ChangeNotifier {
         mapService.targetCircle!.center, mapService.targetCircle!.radius);
     List<UserRide> close = await Globals()
         .dbService
-        .getAllPassengerRides(geoHashes: result, limit: 40);
+        .getRides(EqUserType.passenger, geoHashes: result, limit: 40);
 
     void addCircle(UserRide ride, int type) {
       mapService.circles.add(Circle(

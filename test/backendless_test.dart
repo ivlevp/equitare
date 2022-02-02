@@ -74,14 +74,14 @@ Future<void> testCreateDelete(DBService dbService) async {
   var newRides = await dbService.getUserRides(_testPassengerRide.userId);
   await dbService.setPassengerRide(_testPassengerRide2);
   var setRides = await dbService.getUserRides(_testPassengerRide.userId);
-  var geohashRides = await dbService.getAllPassengerRides(
+  var geohashRides = await dbService.getRides(EqUserType.passenger,
       geoHashes: GeoHasher()
           .neighbors(GeoHasher().encode(_testPassengerRide.finish.longitude,
               _testPassengerRide.finish.latitude,
               precision: 5))
           .values
           .toList());
-  var geohashRides2 = await dbService.getAllPassengerRides(
+  var geohashRides2 = await dbService.getRides(EqUserType.passenger,
       geoHashes: GeoHasher()
           .neighbors(GeoHasher().encode(_testPassengerRide2.finish.longitude,
               _testPassengerRide2.finish.latitude,

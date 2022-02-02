@@ -1,3 +1,5 @@
+import 'package:equitare/src/models/message.dart';
+import 'package:equitare/src/models/user.dart';
 import 'package:equitare/src/models/user_ride.dart';
 import 'package:equitare/src/service/backendless_service.dart';
 import 'package:equitare/src/service/supabase_service.dart';
@@ -8,6 +10,7 @@ abstract class DBService {
   static const rideTable = 'eqRides';
   static const userTable = 'eqUsers';
   static const messagesTable = 'eqMessages';
+  static const invitationsTable = 'eqInvitations';
 
   static DBService getDbService(DBServiceType type) {
     if (type == DBServiceType.backendless) return BackendlessService();
@@ -18,10 +21,17 @@ abstract class DBService {
   Future<int> setPassengerRide(UserRide ride);
   Future<void> deleteUserRides(int userId);
   Future<int> submitRide(UserRide ride);
-  Future<List<UserRide>> getAllPassengerRides(
+  Future<List<UserRide>> getRides(EqUserType userType,
       {List<String>? geoHashes, int limit = 20});
   Future<List<UserRide>> getUserRides(int userId);
+  Future<UserRide> getUserRide(int rideId);
 
+  Future<User> getUser(int userId);
+
+  Future<List<Message>> getMessages(int rideId);
+
+  Future<void> submitInvitation(int oppId, int rideId);
   Future<void> submitMessage(Map<String, dynamic> msg);
   Future<void> subscribeChat(int rideId, void Function(Map<String, dynamic>) callback);
+  Future<void> subscribeInvitation(int userId, void Function(Map<String, dynamic>) callback);
 }

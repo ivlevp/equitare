@@ -18,6 +18,7 @@ class EqTranslations extends Translations {
           'Reject': 'Отказать',
           'System': 'Система',
           'Driver': 'Водитель',
+          'No rides has been scheduled.': 'Нет запланированных поездок.',
           'Your ride request has been submitted.':
               'Ваш запрос на поездку принят.',
           'Failed to process request.': 'Невозможно обработать запрос.',

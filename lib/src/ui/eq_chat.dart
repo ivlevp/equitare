@@ -12,8 +12,8 @@ class EqChat extends StatelessWidget {
       builder: (_, chatBloc, __) => Scaffold(
               body: DashChat(
             onSend: chatBloc.onSendMessage,
-            currentUser: ChatBloc.user,
-            messages: chatBloc.messages,
+            currentUser: ChatBloc.currentUser,
+            messages: chatBloc.messages.isNotEmpty ? chatBloc.messages : chatBloc.emptyMessages,
             messageOptions: ChatBloc.messageOptions,
             quickReplyOptions: QuickReplyOptions(
                 onTapQuickReply: chatBloc.quickReply
