@@ -13,29 +13,35 @@ import 'package:volume_watcher/volume_watcher.dart';
 class HomeScreen extends StatelessWidget {
   const HomeScreen({Key? key}) : super(key: key);
 
+  void _changeBottomTab(int index, ApplicationBloc appBloc, ChatBloc chatBloc) {
+    if (appBloc.bottomNavIndex == index) return;
+    if (index == 1 || appBloc.bottomNavIndex == 1) {
+      chatBloc.markAllRead();
+    }
+    appBloc.setBottomIndex(index);
+  }
+
   @override
   Widget build(BuildContext context) => Consumer2<ApplicationBloc, ChatBloc>(
-      builder: (_, appBloc, chatBloc, __) => Scaffold(
+      builder: (_, appBloc, chatBloc, __) => WillPopScope(
+          onWillPop: () => _onBackPressed(appBloc, chatBloc),
+          child: Scaffold(
             body: IndexedStack(
                 index: appBloc.bottomNavIndex,
                 children: [_firstPage(appBloc), const EqChat()]),
             bottomNavigationBar: BottomNavigationBar(
                 currentIndex: appBloc.bottomNavIndex,
-                onTap: (index) {
-                  if (appBloc.bottomNavIndex == index) return;
-                  if (index == 1 || appBloc.bottomNavIndex == 1) chatBloc.markAllRead();
-                  appBloc.setBottomIndex(index);
-                },
+                onTap: (index) => _changeBottomTab(index, appBloc, chatBloc),
                 items: [
                   BottomNavigationBarItem(
                     icon: const Icon(Icons.map_outlined),
                     label: 'Map'.tr,
                   ),
                   BottomNavigationBarItem(
-                    icon: chatBloc.unreadMessages != 0 && appBloc.bottomNavIndex != 1
+                    icon: chatBloc.hasUnreadMessages &&
+                            appBloc.bottomNavIndex != 1
                         ? Badge(
-                            badgeContent:
-                                Text(chatBloc.unreadMessages.toString()),
+                            badgeContent: Text(chatBloc.unreadMessagesCount),
                             position: BadgePosition.topEnd(),
                             badgeColor: Colors.green,
                             child: const Icon(Icons.message_outlined),
@@ -44,7 +50,7 @@ class HomeScreen extends StatelessWidget {
                     label: 'Chat'.tr,
                   ),
                 ]),
-          ));
+          )));
 
   Widget _firstPage(ApplicationBloc appBloc) => Scaffold(
       resizeToAvoidBottomInset: true,
@@ -82,4 +88,9 @@ class HomeScreen extends StatelessWidget {
 //              Text(appBloc.debugData),
       ]),
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat);
+
+  Future<bool> _onBackPressed(ApplicationBloc appBloc, ChatBloc chatBloc) {
+    _changeBottomTab(appBloc.bottomNavIndex == 0 ? 1 : 0, appBloc, chatBloc);
+    return Future.value(false);
+  }
 }

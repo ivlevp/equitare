@@ -200,7 +200,7 @@ class ApplicationBloc with ChangeNotifier {
     Globals().userRide!.id =
         await Globals().dbService.setPassengerRide(Globals().userRide!);
     _onUserRide(Globals().userRide!);
-    _rideBloc.onUserRide(Globals().userRide!);
+    _rideBloc.onUserRideSubmitted(Globals().userRide!);
   }
 
   void _onUserRide(UserRide ride) {
@@ -324,7 +324,7 @@ class ApplicationBloc with ChangeNotifier {
 
   void onNewPassengerRide(UserRide ride) {}
 
-  void onSetUser(EqUser? user) {
+  void onSetUser(EqUser? user) async {
     if (user == null) return;
 
     Globals().setUser(User(
@@ -336,33 +336,17 @@ class ApplicationBloc with ChangeNotifier {
         updated: DateTime.now()));
 
     GetStorage().write('user', Globals().user.toJson());
+    final List<UserRide> rides =
+        await Globals().dbService.getUserRides(Globals().user.id);
+    if (rides.isNotEmpty) Globals().userRide = rides.first;
     _currentUser.add(Globals().user.id);
 
     _clearAll();
 
-    if (Globals().user.isDriver) {
-      //_loadDriverMap();
-    } else {
-      Globals().setLoading(true);
-      notifyListeners();
-      _loadPassengerMap();
-    }
-
-    Get.back();
+    Globals().setLoading(true);
     notifyListeners();
-  }
-
-  void _loadPassengerMap() async {
-    List<UserRide> rides =
-        await Globals().dbService.getUserRides(Globals().user.id);
     _loadRides(rides);
-  }
-
-  // ignore: unused_element
-  void _loadDriverMap() async {
-    List<UserRide> rides =
-        await Globals().dbService.getRides(EqUserType.passenger);
-    _loadRides(rides);
+    Get.back();
   }
 
   // ignore: unused_element

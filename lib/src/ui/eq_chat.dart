@@ -13,11 +13,12 @@ class EqChat extends StatelessWidget {
               body: DashChat(
             onSend: chatBloc.onSendMessage,
             currentUser: ChatBloc.currentUser,
-            messages: chatBloc.messages.isNotEmpty ? chatBloc.messages : chatBloc.emptyMessages,
+            messages: chatBloc.messages.isNotEmpty
+                ? chatBloc.messages
+                : chatBloc.emptyMessages,
             messageOptions: ChatBloc.messageOptions,
-            quickReplyOptions: QuickReplyOptions(
-                onTapQuickReply: chatBloc.quickReply
-            ),
+            quickReplyOptions:
+                QuickReplyOptions(onTapQuickReply: chatBloc.quickReply),
             readOnly: Globals().userRide == null || chatBloc.needReply,
           )));
 }

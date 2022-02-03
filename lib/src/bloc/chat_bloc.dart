@@ -13,7 +13,8 @@ enum NotificationType { message, system, loadMessages, invite, clear }
 enum CustomProperty {
   message,
   invite,
-  inviteCallback,
+  notification,
+  completer,
   style,
   normal,
   system,
@@ -23,24 +24,33 @@ enum CustomProperty {
 }
 
 class EqChatNotification {
-  EqChatNotification(this.messageType, this.message,
-      {this.ownerId = 0, this.ride, this.acceptInvitation});
+  EqChatNotification(this.messageType,
+      {this.message,
+      this.ownerId = 0,
+      this.ride,
+      this.acceptInvitation,
+      this.cancelInvitation});
 
   final NotificationType messageType;
   final int ownerId;
-  final String message;
+  final String? message;
   final UserRide? ride;
   final void Function(EqChatNotification)? acceptInvitation;
+  final void Function(EqChatNotification)? cancelInvitation;
 }
 
 extension EqQuickReply on QuickReply {
-  dynamic getProperty(CustomProperty property) => customProperties?[property.name];
-  void setProperty(CustomProperty property, dynamic value) => customProperties![property.name] = value;
+  dynamic getProperty(CustomProperty property) =>
+      customProperties?[property.name];
+  void setProperty(CustomProperty property, dynamic value) =>
+      customProperties![property.name] = value;
 }
 
 extension EqChatMessage on ChatMessage {
-  dynamic getProperty(CustomProperty property) => customProperties?[property.name];
-  void setProperty(CustomProperty property, dynamic value) => customProperties![property.name] = value;
+  dynamic getProperty(CustomProperty property) =>
+      customProperties?[property.name];
+  void setProperty(CustomProperty property, dynamic value) =>
+      customProperties![property.name] = value;
 }
 
 class ChatBloc extends ChangeNotifier {
@@ -57,12 +67,15 @@ class ChatBloc extends ChangeNotifier {
         text: 'No rides has been scheduled.'.tr)
   ];
   String get _logSource => runtimeType.toString();
-  int unreadMessages = 0;
+  int _unreadMessages = 0;
   bool needReply = false;
 
   void markAllRead() {
-    unreadMessages = 0;
+    _unreadMessages = 0;
   }
+
+  get hasUnreadMessages => _unreadMessages > 0;
+  get unreadMessagesCount => _unreadMessages.toString();
 
   static ChatUser get currentUser => ChatUser(
         firstName: Globals().user.name,
@@ -83,29 +96,22 @@ class ChatBloc extends ChangeNotifier {
     );
   }
 
+  static Widget _messageTextBuilder(ChatMessage message,
+      ChatMessage? previousMessage, ChatMessage? nextMessage) {
+    if (message.user.id != _systemUser.id) {
+      return DefaultMessageText(
+        message: message,
+        isOwnMessage: message.user.id == currentUser.id,
+        messageOptions: messageOptions,
+      );
+    }
+    return SystemMessageText(message);
+  }
+
   static const messageOptions = MessageOptions(
       showOtherUsersAvatar: false,
       showTime: true,
       messageTextBuilder: _messageTextBuilder);
-
-  void onSendMessage(ChatMessage message) {
-    _submitMessage(message.text, Globals().user.id.toString());
-  }
-
-  static void sendSystemMessage(String message) {
-    _submitMessage(message, _systemUser.id);
-  }
-
-  void sendInviteMessage(String message) {
-    final msg = {
-      EqDbColumn.eqMessage.name: message,
-      EqDbColumn.eqOwnerId.name: 0,
-      EqDbColumn.eqOppId.name: 1,
-      EqDbColumn.eqDate.name: DateTime.now().millisecondsSinceEpoch,
-      EqDbColumn.eqRideId.name: Globals().userRide!.id
-    };
-    Globals().dbService.submitMessage(msg);
-  }
 
   static void _submitMessage(String message, String userId) {
     if (Globals().userRide == null) {
@@ -122,6 +128,10 @@ class ChatBloc extends ChangeNotifier {
     Globals().dbService.submitMessage(msg);
   }
 
+  void onSendMessage(ChatMessage message) {
+    _submitMessage(message.text, Globals().user.id.toString());
+  }
+
   void quickReply(QuickReply r) {
     needReply = false;
     if (r.getProperty(CustomProperty.invite) == null) return;
@@ -136,64 +146,58 @@ class ChatBloc extends ChangeNotifier {
     messages.insert(0, chatMsg);
 
     ChatMessage m = r.getProperty(CustomProperty.message);
+    var notification =
+        r.getProperty(CustomProperty.notification) as EqChatNotification;
     if (r.getProperty(CustomProperty.invite)) {
-      var callback = r.getProperty(CustomProperty.inviteCallback)
-          as EqChatNotification;
-      callback.acceptInvitation!(callback);
+      notification.acceptInvitation!(notification);
       m.setProperty(CustomProperty.style, CustomProperty.green);
       chatMsg.setProperty(CustomProperty.style, CustomProperty.green);
     } else {
       m.setProperty(CustomProperty.style, CustomProperty.disabled);
       chatMsg.setProperty(CustomProperty.style, CustomProperty.disabled);
+      notification.cancelInvitation!(notification);
     }
     notifyListeners();
   }
 
-  static Widget _messageTextBuilder(ChatMessage message,
-      ChatMessage? previousMessage, ChatMessage? nextMessage) {
-    if (message.user.id != _systemUser.id) {
-      return DefaultMessageText(
-        message: message,
-        isOwnMessage: message.user.id == currentUser.id,
-        messageOptions: messageOptions,
-      );
-    }
-    return SystemMessageText(message);
-  }
-
-  void _onCompatibleRide(EqChatNotification notification) {
+  void _onCompatibleRide(EqChatNotification notification) async {
     if (notification.ride == null) {
       developer.log('_onCompatibleRide',
           name: _logSource, error: 'Ride is null');
       return;
     }
 
+    needReply = true;
+    String ok = 'Invite'.tr;
+    String cancel = 'Reject'.tr;
+    if (Globals().user.isPassenger) {
+      ok = 'Join'.tr;
+      cancel = 'Hide'.tr;
+    }
+
     List<QuickReply> replies = [
-      QuickReply(title: 'Invite'.tr, customProperties: {
+      QuickReply(title: ok, customProperties: {
         CustomProperty.invite.name: true,
-        CustomProperty.inviteCallback.name: notification
+        CustomProperty.notification.name: notification
       }),
-      QuickReply(title: 'Reject'.tr, customProperties: {
+      QuickReply(title: cancel, customProperties: {
         CustomProperty.invite.name: false,
-        CustomProperty.inviteCallback.name: notification
+        CustomProperty.notification.name: notification
       }),
     ];
 
-    needReply = true;
     final ChatMessage chatMsg = ChatMessage(
         createdAt: DateTime.now(),
         quickReplies: replies,
         user: _systemUser,
-        mentions: [ currentUser ],
-        customProperties: {
-          CustomProperty.style.name: CustomProperty.blue
-        },
-        text: notification.message);
+        mentions: [currentUser],
+        customProperties: {CustomProperty.style.name: CustomProperty.green},
+        text: notification.message!);
     for (var r in replies) {
       r.setProperty(CustomProperty.message, chatMsg);
     }
     messages.insert(0, chatMsg);
-    unreadMessages++;
+    _unreadMessages++;
     notifyListeners();
   }
 
@@ -203,13 +207,14 @@ class ChatBloc extends ChangeNotifier {
       return;
     }
 
-    final ChatMessage chatMsg = ChatMessage(
-        createdAt: DateTime.now(),
-        user: _systemUser,
-        text: notification.message);
     messages.clear();
-    messages.insert(0, chatMsg);
-    unreadMessages++;
+    if (notification.message != null) {
+      final ChatMessage chatMsg = ChatMessage(
+          createdAt: DateTime.now(),
+          user: _systemUser,
+          text: notification.message!);
+      messages.insert(0, chatMsg);
+    }
 
     List<Message> m =
         await Globals().dbService.getMessages(notification.ride!.id);
@@ -220,8 +225,8 @@ class ChatBloc extends ChangeNotifier {
           user: await _buildUser(message.ownerId),
           text: message.message);
       messages.insert(0, chatMsg);
-      unreadMessages++;
     }
+    _unreadMessages = messages.length;
     notifyListeners();
   }
 
@@ -235,7 +240,7 @@ class ChatBloc extends ChangeNotifier {
     if (notification.messageType == NotificationType.clear) {
       messages.clear();
       needReply = false;
-      unreadMessages = 0;
+      _unreadMessages = 0;
       notifyListeners();
       return;
     }
@@ -243,9 +248,13 @@ class ChatBloc extends ChangeNotifier {
     final ChatMessage chatMsg = ChatMessage(
         createdAt: DateTime.now(),
         user: await _buildUser(notification.ownerId),
-        text: notification.message);
-    messages.insert(0, chatMsg);
-    unreadMessages++;
+        text: notification.message!);
+    int index = 0;
+    if (messages.isNotEmpty && messages.first.quickReplies != null) {
+      index = 1;
+    }
+    messages.insert(index, chatMsg);
+    _unreadMessages++;
     notifyListeners();
   }
 }

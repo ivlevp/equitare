@@ -73,15 +73,15 @@ class SupabaseService implements DBService {
 
   Future<List<UserRide>> _getRides(sb.PostgrestFilterBuilder builder) async {
     sb.PostgrestResponse list = await builder.execute();
-    developer.log('Query ${builder.url.query}', name: _logSource);
+    developer.log('_getRides() query ${builder.url.query}', name: _logSource);
     if (list.error != null) developer.log('Result failure', name: _logSource, error: list.error);
     if (list.data == null) return [];
     return list.data.map<UserRide>((e) => UserRide.fromJson(e!)).toList();
   }
 
   @override
-  Future<void> subscribeChat(
-      int rideId, void Function(Map<String, dynamic>) callback) async {
+  Future<void> subscribeChatGlobal(
+      int _, void Function(Map<String, dynamic>) callback) async {
     if (chatSubscription != null) {
       int o = await client.removeSubscription(chatSubscription!);
       developer.log('Removing subscription ${chatSubscription!.topic} $o',
@@ -89,13 +89,12 @@ class SupabaseService implements DBService {
     }
 
     chatSubscription = client
-        .from(
-            '${DBService.messagesTable}:${EqDbColumn.eqRideId.name}=eq.$rideId')
+        .from(DBService.messagesTable)
         .on(sb.SupabaseEventTypes.insert, (payload) {
       if (payload.newRecord != null) callback(payload.newRecord!);
     }).subscribe((String event, {String? errorMsg}) {
       if (errorMsg != null) {
-        developer.log('Failed to subscribe $event',
+        developer.log('Failed to subscribe chat $event',
             name: _logSource, error: errorMsg);
       } else {
         developer.log('DB subscribe $event', name: _logSource);
@@ -105,13 +104,13 @@ class SupabaseService implements DBService {
       if (chatSubscription!.canPush()) return;
       await Future.delayed(const Duration(seconds: 1));
     }
-    developer.log('DB subscription',
-        name: _logSource, error: 'Failed to wait for push availability.');
+    developer.log('DB chat subscription',
+        name: _logSource, error: 'Failed to wait for push availability on chat.');
   }
 
   @override
-  Future<void> subscribeInvitation(
-      int userId, void Function(Map<String, dynamic> p1) callback) async {
+  Future<void> subscribeInvitationGlobal(
+      int _, void Function(Map<String, dynamic> p1) callback) async {
     if (invitationSubscription != null) {
       int o = await client.removeSubscription(invitationSubscription!);
       developer.log('Removing subscription ${invitationSubscription!.topic} $o',
@@ -119,24 +118,24 @@ class SupabaseService implements DBService {
     }
 
     invitationSubscription = client
-        .from(
-            '${DBService.invitationsTable}:${EqDbColumn.eqOppId.name}=eq.$userId')
+        .from(DBService.invitationsTable)
         .on(sb.SupabaseEventTypes.insert, (payload) {
       if (payload.newRecord != null) callback(payload.newRecord!);
     }).subscribe((String event, {String? errorMsg}) {
-      if (errorMsg != null) {
-        developer.log('Failed to subscribe $event',
-            name: _logSource, error: errorMsg);
+      if (errorMsg == null) {
+        developer.log('DB invitation subscribe $event', name: _logSource);
       } else {
-        developer.log('DB subscribe $event', name: _logSource);
+        developer.log('Failed to subscribe invitation $event',
+            name: _logSource, error: errorMsg);
       }
     });
     for (int i = 0; i < 10; ++i) {
       if (invitationSubscription!.canPush()) return;
       await Future.delayed(const Duration(seconds: 1));
     }
+
     developer.log('DB subscription',
-        name: _logSource, error: 'Failed to wait for push availability.');
+        name: _logSource, error: 'Failed to wait for push availability on invitation.');
   }
 
   @override
@@ -208,7 +207,7 @@ class SupabaseService implements DBService {
     final builder = client.from(DBService.messagesTable).select();
     builder.eq(EqDbColumn.eqRideId.name, rideId);
     final sb.PostgrestResponse list = await builder.execute();
-    developer.log('Query ${builder.url.query}', name: _logSource);
+    developer.log('getMessages() query ${builder.url.query}', name: _logSource);
     if (list.error != null) developer.log('Result failure', name: _logSource, error: list.error);
     if (list.data == null) return [];
     return list.data.map<Message>((e) => Message.fromJson(e!)).toList();
@@ -220,7 +219,7 @@ class SupabaseService implements DBService {
     builder.eq(EqDbColumn.eqId.name, userId);
 
     final sb.PostgrestResponse list = await builder.execute();
-    developer.log('Query ${builder.url.query}', name: _logSource);
+    developer.log('getUser() query ${builder.url.query}', name: _logSource);
     if (list.error != null) developer.log('Result failure', name: _logSource, error: list.error);
     if (list.data == null) throw Exception('User not found');
 

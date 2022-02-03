@@ -11,8 +11,12 @@ class WeatherService {
   final WeatherFactory wf = WeatherFactory('9c788130902eff3656a80582bbc7f496',
       language: Language.RUSSIAN);
   Weather? _forecast;
+  DateTime _lastCheck = DateTime.now().subtract(const Duration(days: 1));
 
   void init(Location location) async {
+    if (DateTime.now().difference(_lastCheck) < const Duration(minutes: 10)) return;
+    _lastCheck = DateTime.now();
+
     if (!location.isEmpty && _forecast == null) {
       try {
         _forecast =
