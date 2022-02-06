@@ -11,6 +11,7 @@ abstract class DBService {
   static const userTable = 'eqUsers';
   static const messagesTable = 'eqMessages';
   static const invitationsTable = 'eqInvitations';
+  static const userLocationsTable = 'eqUserLocations';
 
   static DBService getDbService(DBServiceType type) {
     if (type == DBServiceType.backendless) return BackendlessService();
@@ -31,6 +32,8 @@ abstract class DBService {
 
   Future<List<Message>> getMessages(int rideId);
 
+  Future<void> submitLocation(String geoHash);
+  Future<String> getLocation(int userId);
   Future<void> submitInvitation(int oppId, int rideId, int rideIdOrig);
   Future<void> submitMessage(Map<String, dynamic> msg);
   Future<void> subscribeChatGlobal(int rideId, void Function(Map<String, dynamic>) callback);

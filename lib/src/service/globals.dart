@@ -43,5 +43,10 @@ class Globals {
     return u;
   }
 
+  bool isPassengerHasDriver() {
+    if (userRide == null) return false;
+    return userRide!.userId != user.id;
+  }
+
   final Map<int, User> _users = {};
 }

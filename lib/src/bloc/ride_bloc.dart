@@ -6,19 +6,19 @@ import 'package:equitare/src/models/user.dart';
 import 'package:equitare/src/models/user_ride.dart';
 import 'package:equitare/src/service/geo_math.dart';
 import 'package:equitare/src/service/globals.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get_utils/src/extensions/internacionalization.dart';
 import 'package:intl/intl.dart';
 
 class RideBloc {
-  RideBloc(this._currentUser, this._chatNotifications) {
-    _currentUser.stream.listen(_onSetCurrentUser);
+  RideBloc(this._chatNotifications) {
     Globals().dbService.subscribeChatGlobal(-1, _onDbNewMessage);
     Globals().dbService.subscribeInvitationGlobal(-1, _onDbNewInvitation);
   }
 
-  final StreamController<int> _currentUser;
   final StreamController<EqChatNotification> _chatNotifications;
   final List<EqChatNotification> _deferredNotifications = [];
+  late VoidCallback updateLocations;
   bool _canSendDeferred = true;
 
   String get _logSource => runtimeType.toString();
@@ -55,10 +55,6 @@ class RideBloc {
       }
     }
     _sendSelfRide(ride);
-  }
-
-  void _rescheduleDriverLocation() {
-
   }
 
   void onUserRemovedFromRide() async {
@@ -157,11 +153,13 @@ class RideBloc {
           .dbService
           .updatePassengerRide(Globals().userRide!.id, rideId);
       final ride = await Globals().dbService.getUserRide(rideId);
-      final notification = EqChatNotification(NotificationType.loadMessages,
-          message: 'Received invitation from driver %s'.trArgs([driver.name]),
-          ride: ride);
       Globals().userRide = ride;
-      _rescheduleDriverLocation();
+      updateLocations();
+      final notification = EqChatNotification(NotificationType.loadMessages,
+          message:
+              'Received invitation from driver %s. Track driver position on a map.'
+                  .trArgs([driver.name]),
+          ride: ride);
       _chatNotifications.add(notification);
       Future.delayed(const Duration(seconds: 2), () {
         _submitSystemMessage(rideId,
@@ -221,7 +219,7 @@ class RideBloc {
     _sendDeferredIfNeeded();
   }
 
-  void _onSetCurrentUser(int userId) {
+  void setCurrentUser(int userId) {
     _deferredNotifications.clear();
     _canSendDeferred = true;
     _chatNotifications.add(EqChatNotification(NotificationType.clear));

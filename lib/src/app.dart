@@ -24,14 +24,12 @@ class App extends StatelessWidget {
   final StreamController<EqChatNotification> _chatNotifications =
       StreamController<EqChatNotification>.broadcast();
 
-  final StreamController<int> _currentUser = StreamController<int>.broadcast();
-
   @override
   Widget build(BuildContext context) => MultiProvider(
           providers: [
             ChangeNotifierProvider(
-                create: (_) => ApplicationBloc(_selectedPlace, _currentLocation,
-                    _currentUser, _chatNotifications)),
+                create: (_) => ApplicationBloc(
+                    _selectedPlace, _currentLocation, _chatNotifications)),
             ChangeNotifierProvider(
                 create: (_) =>
                     SearchBloc(_selectedPlace, _currentLocation.stream)),

@@ -95,3 +95,23 @@ class User {
   DateTime created;
   DateTime updated;
 }
+
+class UserLocation {
+  UserLocation(
+      {required this.date, required this.fromGeohash, required this.userId});
+
+  factory UserLocation.fromJson(Map map) => UserLocation(
+      userId: map[EqDbColumn.eqUserId.name],
+      fromGeohash: map[EqDbColumn.eqFromGeohash.name],
+      date: DateTime.fromMicrosecondsSinceEpoch(map[EqDbColumn.eqDate.name]));
+
+  Map toJson() => {
+        EqDbColumn.eqUserId.name: userId,
+        EqDbColumn.eqFromGeohash.name: fromGeohash,
+        EqDbColumn.eqDate.name: date.millisecondsSinceEpoch,
+      };
+
+  final int userId;
+  final String fromGeohash;
+  final DateTime date;
+}

@@ -22,10 +22,9 @@ class ApplicationBloc with ChangeNotifier {
   ApplicationBloc(
       this._selectedPlaceStream,
       this.currentLocation,
-      StreamController<int> currentUser,
       StreamController<EqChatNotification> chatNotifications)
-      : _currentUser = currentUser,
-        _rideBloc = RideBloc(currentUser, chatNotifications) {
+      : _rideBloc = RideBloc(chatNotifications) {
+    _rideBloc.updateLocations = _updateLocations;
     var u = GetStorage().read('user');
     if (u != null) {
       try {
@@ -41,10 +40,7 @@ class ApplicationBloc with ChangeNotifier {
     }
 
     _selectedPlaceStream.stream.listen(_goToPlace);
-    currentLocation.stream.listen((location) {
-      currentLocationValue = location;
-      weather.init(location);
-    });
+    currentLocation.stream.listen(_updateCurrentLocation);
 
     _setCurrentPosition();
   }
@@ -55,7 +51,6 @@ class ApplicationBloc with ChangeNotifier {
       Completer<GoogleMapController>();
   final MapService mapService = MapService();
   final StreamController<Place> _selectedPlaceStream;
-  final StreamController<int> _currentUser;
   final WeatherService weather = WeatherService();
   final RideBloc _rideBloc;
 
@@ -339,7 +334,8 @@ class ApplicationBloc with ChangeNotifier {
     Globals().setLoading(true);
     notifyListeners();
     _loadRides(rides);
-    _currentUser.add(Globals().user.id);
+    _rideBloc.setCurrentUser(Globals().user.id);
+    _updateLocations();
   }
 
   void onSetUser(EqUser? user) async {
@@ -480,5 +476,25 @@ class ApplicationBloc with ChangeNotifier {
   void onResetUserData(int userId) {
     developer.log('onResetUserData($userId)', name: _logSource);
     Globals().dbService.deleteUserRides(userId);
+  }
+
+  void _updateCurrentLocation(Location location) {
+    currentLocationValue = location;
+    _updateLocations();
+  }
+
+  void _updateLocations() async {
+    if (currentLocationValue != null) {
+      weather.init(currentLocationValue!);
+      final latLng = GeoMath.latLng(currentLocationValue!);
+      mapService.addHomeMarker(latLng);
+      await Globals().dbService.submitLocation(GeoMath.geohash(latLng));
+    }
+    if (Globals().isPassengerHasDriver()) {
+      final driverGeohash = await Globals().dbService.getLocation(
+          Globals().userRide!.userId);
+      mapService.addDriverMarker(GeoMath.fromGeohash(driverGeohash));
+    }
+    notifyListeners();
   }
 }

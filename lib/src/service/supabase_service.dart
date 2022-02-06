@@ -246,4 +246,31 @@ class SupabaseService implements DBService {
     }
     return response.data[0][EqDbColumn.eqId.name];
   }
+
+  @override
+  Future<void> submitLocation(String geoHash) async {
+    UserLocation location = UserLocation(
+      date: DateTime.now(),
+      userId: Globals().user.id,
+      fromGeohash: geoHash
+    );
+    final response =
+        await client.from(DBService.userLocationsTable).upsert(location.toJson(), onConflict: EqDbColumn.eqUserId.name).execute();
+    if (response.error != null) {
+      Globals().showError('Failed to process request.'.tr);
+      throw Exception(response.error);
+    }
+    return response.data[0][EqDbColumn.eqId.name];
+  }
+
+  @override
+  Future<String> getLocation(int userId) async {
+    final builder = client.from(DBService.userLocationsTable).select();
+    builder.eq(EqDbColumn.eqUserId.name, userId);
+
+    sb.PostgrestResponse list = await builder.execute();
+    if (list.data == null || list.data.isEmpty) throw Exception('User location not found');
+
+    return list.data[0][EqDbColumn.eqFromGeohash.name];
+  }
 }
