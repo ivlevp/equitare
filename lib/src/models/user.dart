@@ -20,6 +20,8 @@ enum EqDbColumn {
   eqOwnerId,
   eqOppId,
   eqRideId,
+  eqDriverRideId,
+  eqRideIdOrig,
 }
 
 int dateOrInt(var v) => v is DateTime ? v.millisecondsSinceEpoch : v;

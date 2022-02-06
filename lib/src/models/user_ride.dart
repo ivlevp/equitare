@@ -17,7 +17,8 @@ class UserRide {
       required this.date,
       required this.fromTime,
       required this.toTime,
-      required this.price})
+      required this.price,
+      this.driverRideId = 0})
       : fromGeohash = GeoMath.geohash(start),
         toGeohash = GeoMath.geohash(finish);
 
@@ -32,6 +33,7 @@ class UserRide {
         date = dateOrInt(fromMap(EqDbColumn.eqDate, ride)),
         fromTime = dateOrInt(fromMap(EqDbColumn.eqFromTime, ride)),
         toTime = dateOrInt(fromMap(EqDbColumn.eqToTime, ride)),
+        driverRideId = fromMap(EqDbColumn.eqDriverRideId, ride),
         price = fromMap(EqDbColumn.eqPrice, ride) / 1.0;
 
   Map toJson() => {
@@ -45,6 +47,7 @@ class UserRide {
         EqDbColumn.eqFromGeohash.name: fromGeohash,
         EqDbColumn.eqToGeohash.name: toGeohash,
         EqDbColumn.eqPrice.name: price,
+        EqDbColumn.eqDriverRideId.name: driverRideId,
       };
 
   @override
@@ -60,6 +63,7 @@ class UserRide {
   final int date;
   final int fromTime;
   final int toTime;
+  final int driverRideId;
   final double price;
 
   LatLng get start => GeoMath.fromGeohash(fromGeohash);

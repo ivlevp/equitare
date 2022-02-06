@@ -33,7 +33,7 @@ class SupabaseService implements DBService {
         await client.from(DBService.rideTable).insert(ride.toJson()).execute();
     if (response.error != null) {
       Globals().showError('Failed to process request.'.tr);
-      return Future.error(response);
+      throw Exception(response.error);
     }
     return response.data[0][EqDbColumn.eqId.name];
   }
@@ -74,7 +74,9 @@ class SupabaseService implements DBService {
   Future<List<UserRide>> _getRides(sb.PostgrestFilterBuilder builder) async {
     sb.PostgrestResponse list = await builder.execute();
     developer.log('_getRides() query ${builder.url.query}', name: _logSource);
-    if (list.error != null) developer.log('Result failure', name: _logSource, error: list.error);
+    if (list.error != null) {
+      developer.log('Result failure', name: _logSource, error: list.error);
+    }
     if (list.data == null) return [];
     return list.data.map<UserRide>((e) => UserRide.fromJson(e!)).toList();
   }
@@ -105,7 +107,8 @@ class SupabaseService implements DBService {
       await Future.delayed(const Duration(seconds: 1));
     }
     developer.log('DB chat subscription',
-        name: _logSource, error: 'Failed to wait for push availability on chat.');
+        name: _logSource,
+        error: 'Failed to wait for push availability on chat.');
   }
 
   @override
@@ -135,7 +138,8 @@ class SupabaseService implements DBService {
     }
 
     developer.log('DB subscription',
-        name: _logSource, error: 'Failed to wait for push availability on invitation.');
+        name: _logSource,
+        error: 'Failed to wait for push availability on invitation.');
   }
 
   @override
@@ -143,10 +147,8 @@ class SupabaseService implements DBService {
     final response =
         await client.from(DBService.messagesTable).insert(msg).execute();
     if (response.error != null) {
-      developer.log('Failed to submit message',
-          name: _logSource, error: response.error);
       Globals().showError('Failed to submit message.'.tr);
-      return Future.error(response);
+      throw Exception(response.error);
     }
     return response;
   }
@@ -172,21 +174,21 @@ class SupabaseService implements DBService {
   }
 
   @override
-  Future<sb.PostgrestResponse> submitInvitation(int oppId, int rideId) async {
+  Future<sb.PostgrestResponse> submitInvitation(
+      int oppId, int rideId, int rideIdOrig) async {
     final msg = {
       EqDbColumn.eqOwnerId.name: Globals().user.id,
       EqDbColumn.eqOppId.name: oppId,
       EqDbColumn.eqRideId.name: rideId,
+      EqDbColumn.eqRideIdOrig.name: rideIdOrig,
       EqDbColumn.eqDate.name: DateTime.now().millisecondsSinceEpoch,
     };
     final response =
         await client.from(DBService.invitationsTable).insert(msg).execute();
     if (response.error != null) {
-      developer.log('Failed to submit invitation',
-          name: _logSource, error: response.error);
       Globals()
           .showError('Failed to submit invitation to $oppId for $rideId.'.tr);
-      return Future.error(response);
+      throw Exception(response.error);
     }
     return response;
   }
@@ -208,7 +210,9 @@ class SupabaseService implements DBService {
     builder.eq(EqDbColumn.eqRideId.name, rideId);
     final sb.PostgrestResponse list = await builder.execute();
     developer.log('getMessages() query ${builder.url.query}', name: _logSource);
-    if (list.error != null) developer.log('Result failure', name: _logSource, error: list.error);
+    if (list.error != null) {
+      developer.log('Result failure', name: _logSource, error: list.error);
+    }
     if (list.data == null) return [];
     return list.data.map<Message>((e) => Message.fromJson(e!)).toList();
   }
@@ -220,10 +224,26 @@ class SupabaseService implements DBService {
 
     final sb.PostgrestResponse list = await builder.execute();
     developer.log('getUser() query ${builder.url.query}', name: _logSource);
-    if (list.error != null) developer.log('Result failure', name: _logSource, error: list.error);
+    if (list.error != null) {
+      developer.log('Result failure', name: _logSource, error: list.error);
+    }
     if (list.data == null) throw Exception('User not found');
 
     List<User> users = list.data.map<User>((e) => User.fromJson(e!)).toList();
     return users.first;
+  }
+
+  @override
+  Future<int> updatePassengerRide(int rideId, int driverRideId) async {
+    final response = await client
+        .from(DBService.rideTable)
+        .update({EqDbColumn.eqDriverRideId.name: driverRideId})
+        .eq(EqDbColumn.eqId.name, rideId)
+        .execute();
+    if (response.error != null) {
+      Globals().showError('Failed to update passenger ride.'.tr);
+      throw Exception(response.error);
+    }
+    return response.data[0][EqDbColumn.eqId.name];
   }
 }

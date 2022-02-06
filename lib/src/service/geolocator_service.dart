@@ -15,7 +15,7 @@ class GeolocatorService {
     if (!enabled) {
       enabled = await location.requestService();
       if (!enabled) {
-        return Future.error('Location services are disabled.');
+        throw Exception('Location services are disabled.');
       }
     }
 
@@ -23,7 +23,7 @@ class GeolocatorService {
     if (permissionGranted == service.PermissionStatus.denied) {
       permissionGranted = await location.requestPermission();
       if (permissionGranted != service.PermissionStatus.granted) {
-        return Future.error(
+        throw Exception(
             'Location permissions are permanently denied, we cannot request permissions.');
       }
     }

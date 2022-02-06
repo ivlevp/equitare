@@ -20,7 +20,8 @@ class MapService {
   void onCameraIdle() {}
 
   static const _homeMarker = 'home';
-  static const _maxRadius = 25000.0;
+  static const maxRadius = 25000.0;
+  static const minRadius = 275.0;
   //late ClusterManager _clusterManager;
   //final List<MapPlace> _places = [];
   final Set<Circle> circles = {};
@@ -28,6 +29,7 @@ class MapService {
   final Set<Polygon> polygons = {};
   final Set<Polyline> polylines = {};
   Circle? targetCircle;
+  LatLngBounds boundFromMarkers() => GeoMath.boundsFromLatLngList(markers.map((e) => e.position).toList());
 
   void clearAll() {
     //_places.clear();
@@ -41,9 +43,9 @@ class MapService {
     circles.clear();
   }
 
-  void placeTargetCircle(LatLng point, {double radius = 275.0}) {
+  void placeTargetCircle(LatLng point, {double radius = minRadius}) {
     //assert(canPlaceTargetCircle);
-    if (radius > _maxRadius) radius = _maxRadius;
+    if (radius > maxRadius) radius = maxRadius;
     targetCircle = Circle(
         circleId: const CircleId('target'),
         fillColor: Colors.blue.withOpacity(0.3),

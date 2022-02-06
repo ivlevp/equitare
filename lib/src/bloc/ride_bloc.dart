@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:developer' as developer;
-import 'dart:math' as math;
 
 import 'package:equitare/src/bloc/chat_bloc.dart';
 import 'package:equitare/src/models/user.dart';
@@ -13,13 +12,15 @@ import 'package:intl/intl.dart';
 class RideBloc {
   RideBloc(this._currentUser, this._chatNotifications) {
     _currentUser.stream.listen(_onSetCurrentUser);
-    Globals().dbService.subscribeChatGlobal(-1, onDbNewMessage);
-    Globals().dbService.subscribeInvitationGlobal(-1, onDbNewInvitation);
+    Globals().dbService.subscribeChatGlobal(-1, _onDbNewMessage);
+    Globals().dbService.subscribeInvitationGlobal(-1, _onDbNewInvitation);
   }
 
   final StreamController<int> _currentUser;
   final StreamController<EqChatNotification> _chatNotifications;
   final List<EqChatNotification> _deferredNotifications = [];
+  bool _canSendDeferred = true;
+
   String get _logSource => runtimeType.toString();
 
   void onUserRideSubmitted(UserRide ride) async {
@@ -46,6 +47,7 @@ class RideBloc {
             'Найдена подходящая совместная поездка $userType ${compatUser.name}. Выезд сегодня с $start по $end по цене ${compatRide.price.toStringAsFixed(0)} р.';
         developer.log(text, name: _logSource);
         _deferredNotifications.add(EqChatNotification(NotificationType.invite,
+            ownerId: compatRide.userId,
             message: text,
             ride: compatRide,
             acceptInvitation: _sendInvitation,
@@ -55,8 +57,24 @@ class RideBloc {
     _sendSelfRide(ride);
   }
 
+  void _rescheduleDriverLocation() {
+
+  }
+
+  void onUserRemovedFromRide() async {
+    final driverRideId = Globals().userRide!.id;
+    Globals().userRide = null;
+    final selfRides = await Globals().dbService.getUserRides(Globals().user.id);
+    if (selfRides.isEmpty) return;
+    await Globals().dbService.updatePassengerRide(selfRides.first.id, 0);
+    _chatNotifications.add(EqChatNotification(NotificationType.clear));
+    _submitSystemMessage(driverRideId,
+        'Passenger %s has left the ride.'.trArgs([Globals().user.name]));
+  }
+
   void _sendSelfRide(UserRide ride) async {
     _chatNotifications.add(EqChatNotification(NotificationType.clear));
+    _canSendDeferred = true;
 
     final start = DateFormat.Hm()
         .format(DateTime.fromMillisecondsSinceEpoch(ride.fromTime));
@@ -66,11 +84,11 @@ class RideBloc {
         name: _logSource);
 
     final String message =
-        'Запланирована новая поездка пользователем ${Globals().user.name}. Выезд сегодня с $start по $end по цене ${ride.price.toStringAsFixed(0)} р.';
+        'Запланирована поездка пользователем ${Globals().user.name}. Выезд сегодня с $start по $end по цене ${ride.price.toStringAsFixed(0)} р.';
     _submitSystemMessage(ride.id, message);
   }
 
-  void onDbNewMessage(Map<String, dynamic> msg) {
+  void _onDbNewMessage(Map<String, dynamic> msg) {
     if (Globals().userRide == null) return;
     final rideId = msg[EqDbColumn.eqRideId.name];
     if (rideId != Globals().userRide!.id) return;
@@ -85,6 +103,7 @@ class RideBloc {
     _sendDeferredIfNeeded();
   }
 
+  /*
   void _testChatNotification(int cnt) {
     Future.delayed(const Duration(seconds: 1), () {
       final notification = EqChatNotification(NotificationType.message,
@@ -93,57 +112,84 @@ class RideBloc {
       _testChatNotification(cnt + 1);
     });
   }
+  */
 
-  void onDbNewInvitation(Map<String, dynamic> msg) async {
+  void _onDbNewInvitation(Map<String, dynamic> msg) async {
     int oppId = msg[EqDbColumn.eqOppId.name];
     if (oppId != Globals().user.id) return;
-
-    int ownerId = msg[EqDbColumn.eqOwnerId.name];
     int rideId = msg[EqDbColumn.eqRideId.name];
+    int ownerId = msg[EqDbColumn.eqOwnerId.name];
+    int rideIdOrig = msg[EqDbColumn.eqRideIdOrig.name];
     final compatUser = await Globals().getUser(ownerId);
     developer.log(
-        'Got new invitation from ${compatUser.name} ${compatUser.type}',
+        'Got new invitation from ${compatUser.id} ${compatUser.type.name}',
         name: _logSource);
     compatUser.isPassenger
-        ? onInvitationFromPassenger(rideId)
-        : onInvitationFromDriver(compatUser, rideId);
+        ? _onInvitationFromPassenger(compatUser, rideId, rideIdOrig)
+        : _onInvitationFromDriver(compatUser, rideId);
   }
 
-  void onInvitationFromPassenger(int rideId) async {}
+  void _onInvitationFromPassenger(
+      User passenger, int rideId, int rideIdOrig) async {
+    if (rideId != Globals().userRide!.id) return;
 
-  void onInvitationFromDriver(User driver, int rideId) async {
+    final String text =
+        'Пассажир ${passenger.name} хочет присоединиться к поездке.';
+    developer.log(text, name: _logSource);
+    _pushDeferredNotifications(EqChatNotification(NotificationType.invite,
+        ownerId: passenger.id,
+        rideId: rideIdOrig,
+        message: text,
+        ride: Globals().userRide,
+        acceptInvitation: _acceptPassengerRequest,
+        cancelInvitation: _cancelPassengerRequest));
+  }
+
+  void _pushDeferredNotifications(EqChatNotification notification) {
+    _deferredNotifications.add(notification);
+    _sendDeferredIfNeeded();
+  }
+
+  void _onInvitationFromDriver(User driver, int rideId) async {
     //Global now: await Globals().dbService.subscribeChat(rideId, onNewMessage);
     try {
+      await Globals()
+          .dbService
+          .updatePassengerRide(Globals().userRide!.id, rideId);
       final ride = await Globals().dbService.getUserRide(rideId);
       final notification = EqChatNotification(NotificationType.loadMessages,
           message: 'Received invitation from driver %s'.trArgs([driver.name]),
           ride: ride);
       Globals().userRide = ride;
+      _rescheduleDriverLocation();
       _chatNotifications.add(notification);
-      Future.delayed(const Duration(seconds: 3), () {
-        _submitSystemMessage(
-            rideId,
-            'Passenger %s has joined the ride.'
-                .trArgs([Globals().user.name]));
+      Future.delayed(const Duration(seconds: 2), () {
+        _submitSystemMessage(rideId,
+            'Passenger %s has joined the ride.'.trArgs([Globals().user.name]));
       });
     } on Exception catch (e) {
       developer.log('Failed to get ride $rideId', name: _logSource, error: e);
     }
+    _sendDeferredIfNeeded();
   }
 
   void _sendDeferredIfNeeded() {
-    if (_deferredNotifications.isEmpty) return;
+    if (_deferredNotifications.isEmpty || !_canSendDeferred) return;
+    _canSendDeferred = false;
     _chatNotifications.add(_deferredNotifications.removeLast());
   }
 
   void _sendInvitation(EqChatNotification notification) {
+    _canSendDeferred = true;
+    int originalRideId = Globals().user.isDriver
+        ? Globals().userRide!.id
+        : notification.ride!.id;
     developer.log(
-        'Sending new invitation to ${notification.ride!.userId} for ${Globals().userRide!.id}',
+        'Sending new invitation to ${notification.ownerId} for $originalRideId',
         name: _logSource);
     try {
-      Globals()
-          .dbService
-          .submitInvitation(notification.ride!.userId, Globals().userRide!.id);
+      Globals().dbService.submitInvitation(
+          notification.ownerId, originalRideId, Globals().userRide!.id);
     } on Exception catch (e) {
       developer.log('Failed to submit invitation', name: _logSource, error: e);
     }
@@ -151,11 +197,33 @@ class RideBloc {
   }
 
   void _cancelInvitation(EqChatNotification notification) {
+    _canSendDeferred = true;
     _sendDeferredIfNeeded();
   }
 
-  void _onSetCurrentUser(int userId) async {
+  void _acceptPassengerRequest(EqChatNotification notification) {
+    _canSendDeferred = true;
+    developer.log(
+        'Sending requested invitation to ${notification.ownerId} for ${Globals().userRide!.id}',
+        name: _logSource);
+    try {
+      Globals().dbService.submitInvitation(
+          notification.ownerId, Globals().userRide!.id, Globals().userRide!.id);
+    } on Exception catch (e) {
+      developer.log('Failed to submit invitation', name: _logSource, error: e);
+    }
+    _sendDeferredIfNeeded();
+  }
+
+  void _cancelPassengerRequest(EqChatNotification notification) {
+    _submitMessage(Globals().user.id, notification.rideId, 'Rejected'.tr);
+    _canSendDeferred = true;
+    _sendDeferredIfNeeded();
+  }
+
+  void _onSetCurrentUser(int userId) {
     _deferredNotifications.clear();
+    _canSendDeferred = true;
     _chatNotifications.add(EqChatNotification(NotificationType.clear));
     if (Globals().userRide != null) {
       _chatNotifications.add(EqChatNotification(NotificationType.loadMessages,
@@ -163,10 +231,14 @@ class RideBloc {
     }
   }
 
-  void _submitSystemMessage(int rideId, String message) async {
+  void _submitSystemMessage(int rideId, String message) {
+    _submitMessage(EqUser.system.index, rideId, message);
+  }
+
+  void _submitMessage(int userId, int rideId, String message) async {
     final msg = {
       EqDbColumn.eqMessage.name: message,
-      EqDbColumn.eqOwnerId.name: EqUser.system.index,
+      EqDbColumn.eqOwnerId.name: userId,
       EqDbColumn.eqOppId.name: 0,
       EqDbColumn.eqDate.name: DateTime.now().millisecondsSinceEpoch,
       EqDbColumn.eqRideId.name: rideId

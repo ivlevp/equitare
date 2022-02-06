@@ -30,7 +30,7 @@ class ApplicationBloc with ChangeNotifier {
     if (u != null) {
       try {
         Globals().setUser(User.fromJson(u));
-        _currentUser.add(Globals().user.id);
+        _loadCurrentUser();
         // ignore: avoid_catching_errors
       } on TypeError catch (e) {
         developer.log('Failed to load user, type error',
@@ -99,8 +99,6 @@ class ApplicationBloc with ChangeNotifier {
   }
 
   void _goToPlace(Place place) {
-    _clearAll();
-
     final targetLatLng = GeoMath.latLng(place.geometry.location);
     final distance = GeoMath.distance(
         currentLocationValue!.lat,
@@ -207,16 +205,13 @@ class ApplicationBloc with ChangeNotifier {
     developer.log('New user ride ${ride.id}', name: _logSource);
 
     _afterCameraMove = null;
-    mapService.markers.clear();
+    mapService.clearAll();
     mapService.addHomeMarker(currentLatLng);
     mapService.addTargetMarker(mapService.targetCircle!.center);
     mapService.addPolyline(currentLatLng, mapService.targetCircle!.center);
 
     _mapController.future.then((value) => value.animateCamera(
-        CameraUpdate.newLatLngBounds(
-            GeoMath.boundsFromLatLngList(
-                mapService.markers.map((e) => e.position).toList()),
-            100)));
+        CameraUpdate.newLatLngBounds(mapService.boundFromMarkers(), 100)));
 
     if (_showHints) {
       Get.snackbar('Info'.tr, 'Your ride request has been submitted.'.tr,
@@ -278,11 +273,13 @@ class ApplicationBloc with ChangeNotifier {
 
   Future<VoidCallback?> _recreateTargetCircle({LatLng? target}) async {
     developer.log('_recreateTargetCircle $target', name: _logSource);
+    if (Globals().userRide != null) return null;
+
     showAddRideButton = showDeleteRideButton = true;
 
     final GoogleMapController controller = await _mapController.future;
     final visibleRegion = await controller.getVisibleRegion();
-    final distance = GeoMath.distance(
+    final width = GeoMath.distance(
         visibleRegion.northeast.latitude,
         visibleRegion.northeast.longitude,
         visibleRegion.northeast.latitude,
@@ -297,13 +294,15 @@ class ApplicationBloc with ChangeNotifier {
                     visibleRegion.southwest.longitude) /
                 2.0);
 
-    var radius = distance / 3;
-
-    if (GeoMath.distanceLatLng(currentLatLng, center) <
-        _minimalDistance + radius) {
-      _clearAll();
-      notifyListeners();
-      return null;
+    var radius = width / 3;
+    if (radius > MapService.maxRadius) radius = MapService.maxRadius;
+    final distance = GeoMath.distanceLatLng(currentLatLng, center);
+    if (distance < _minimalDistance + radius) {
+      radius = distance - _minimalDistance;
+      if (radius < MapService.minRadius) return _recreateTargetCircle;
+      //_clearAll();
+      //notifyListeners();
+      //return null;
     }
 
     mapService.placeTargetCircle(center, radius: radius);
@@ -324,6 +323,25 @@ class ApplicationBloc with ChangeNotifier {
 
   void onNewPassengerRide(UserRide ride) {}
 
+  void _loadCurrentUser() async {
+    final List<UserRide> rides =
+        await Globals().dbService.getUserRides(Globals().user.id);
+    if (rides.isNotEmpty) {
+      UserRide ride = rides.first;
+      if (ride.driverRideId != 0) {
+        ride = await Globals().dbService.getUserRide(ride.driverRideId);
+      }
+      Globals().userRide = ride;
+    }
+
+    _clearAll();
+
+    Globals().setLoading(true);
+    notifyListeners();
+    _loadRides(rides);
+    _currentUser.add(Globals().user.id);
+  }
+
   void onSetUser(EqUser? user) async {
     if (user == null) return;
 
@@ -336,16 +354,7 @@ class ApplicationBloc with ChangeNotifier {
         updated: DateTime.now()));
 
     GetStorage().write('user', Globals().user.toJson());
-    final List<UserRide> rides =
-        await Globals().dbService.getUserRides(Globals().user.id);
-    if (rides.isNotEmpty) Globals().userRide = rides.first;
-    _currentUser.add(Globals().user.id);
-
-    _clearAll();
-
-    Globals().setLoading(true);
-    notifyListeners();
-    _loadRides(rides);
+    _loadCurrentUser();
     Get.back();
   }
 
@@ -391,8 +400,7 @@ class ApplicationBloc with ChangeNotifier {
   }
 
   Future<void> _findPassengersForDriver() async {
-    mapService.polygons.clear();
-    mapService.markers.clear();
+    mapService.clearAll();
     List<String> result = GeoMath.buildTargetBounds(
         mapService.targetCircle!.center, mapService.targetCircle!.radius);
     List<UserRide> close = await Globals()
@@ -441,10 +449,28 @@ class ApplicationBloc with ChangeNotifier {
     notifyListeners();
   }
 
-  void onDeleteRide() {
-    Globals().userRide = null;
-    _clearAll();
-    notifyListeners();
+  void onDeleteRide() async {
+    if (Globals().userRide == null) {
+      _clearAll();
+      notifyListeners();
+      return;
+    }
+    String text = 'Your ride will be deleted.'.tr;
+    if (Globals().userRide!.userId != Globals().user.id) {
+      User driver = await Globals().getUser(Globals().userRide!.userId);
+      text = 'You will be removed from ride scheduled by driver ${driver.name}.'.tr;
+    }
+    Get.defaultDialog(
+      title: 'Are you sure?'.tr,
+      content: Text(text),
+      onConfirm: () {
+        _rideBloc.onUserRemovedFromRide();
+        _clearAll();
+        notifyListeners();
+        Get.back();
+      },
+      onCancel: Get.back,
+    );
   }
 
   void onAddRide() {

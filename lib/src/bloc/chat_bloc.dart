@@ -25,14 +25,16 @@ enum CustomProperty {
 
 class EqChatNotification {
   EqChatNotification(this.messageType,
-      {this.message,
-      this.ownerId = 0,
+      {this.ownerId = 0,
+      this.rideId = 0,
+      this.message,
       this.ride,
       this.acceptInvitation,
       this.cancelInvitation});
 
   final NotificationType messageType;
   final int ownerId;
+  final int rideId;
   final String? message;
   final UserRide? ride;
   final void Function(EqChatNotification)? acceptInvitation;
