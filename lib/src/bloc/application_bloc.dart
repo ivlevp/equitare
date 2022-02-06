@@ -491,9 +491,14 @@ class ApplicationBloc with ChangeNotifier {
       await Globals().dbService.submitLocation(GeoMath.geohash(latLng));
     }
     if (Globals().isPassengerHasDriver()) {
-      final driverGeohash = await Globals().dbService.getLocation(
+      final driverGeohash = await Globals().dbService.getUserLocation(
           Globals().userRide!.userId);
-      mapService.addDriverMarker(GeoMath.fromGeohash(driverGeohash));
+      mapService.addDriverMarker(GeoMath.fromGeohash(driverGeohash.fromGeohash));
+    }
+    if (Globals().user.isDriver && Globals().userRide != null) {
+      final passengers = await Globals().dbService.getPassengersForRide(Globals().userRide!.id);
+      final locations = await Globals().dbService.getUserLocations(passengers.map((e) => e.userId).toList());
+      mapService.addPassengerMarkers(locations.map((e) => GeoMath.fromGeohash(e.fromGeohash)).toList());
     }
     notifyListeners();
   }

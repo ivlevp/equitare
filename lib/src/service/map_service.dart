@@ -33,8 +33,14 @@ class MapService {
   final Set<Polygon> polygons = {};
   final Set<Polyline> polylines = {};
   final driverBitmapDescriptor = MarkerGenerator(100)
-      .createBitmapDescriptorFromIconData(Icons.directions_car_outlined,
-          Colors.white, Colors.white, Colors.blue);
+      .createBitmapDescriptorFromIconData(
+          Icons.directions_car, Colors.white, Colors.white, Colors.blue);
+  final passengerBitmapDescriptor = MarkerGenerator(100)
+      .createBitmapDescriptorFromIconData(
+          Icons.account_circle, Colors.white, Colors.white, Colors.blue);
+  final homeBitmapDescriptor = MarkerGenerator(100)
+      .createBitmapDescriptorFromIconData(
+          Icons.place, Colors.blue, Colors.transparent, Colors.transparent);
   Circle? targetCircle;
   LatLngBounds boundFromMarkers() =>
       GeoMath.boundsFromLatLngList(markers.map((e) => e.position).toList());
@@ -67,7 +73,10 @@ class MapService {
 
   void addHomeMarker(LatLng pos) async {
     markers.removeWhere((element) => element.markerId.value == _homeMarker);
-    markers.add(Marker(markerId: const MarkerId(_homeMarker), position: pos));
+    markers.add(Marker(
+        markerId: const MarkerId(_homeMarker),
+        position: pos,
+        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure)));
   }
 
   Future<void> addDriverMarker(LatLng pos) async {
@@ -79,15 +88,20 @@ class MapService {
         icon: await driverBitmapDescriptor));
   }
 
-  void addTargetMarker(LatLng pos) {
-    markers.add(Marker(markerId: const MarkerId('target'), position: pos));
+  Future<void> addPassengerMarkers(List<LatLng> pos) async {
+    markers.removeWhere(
+        (element) => element.markerId.value.matchAsPrefix('passenger') != null);
+    for (int i = 0; i < pos.length; ++i) {
+      markers.add(Marker(
+          markerId: MarkerId('passenger$i'),
+          position: pos[i],
+          anchor: const Offset(0.5, 0.5),
+          icon: await passengerBitmapDescriptor));
+    }
   }
 
-  void addMarker(LatLng pos) {
-    markers.add(Marker(
-      markerId: MarkerId('marker.$pos'),
-      position: pos,
-    ));
+  void addTargetMarker(LatLng pos) {
+    markers.add(Marker(markerId: const MarkerId('target'), position: pos));
   }
 
   void addPolygon(LatLng start, LatLng end) {

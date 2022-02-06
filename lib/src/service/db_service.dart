@@ -27,13 +27,15 @@ abstract class DBService {
       {List<String>? geoHashes, int limit = 20});
   Future<List<UserRide>> getUserRides(int userId);
   Future<UserRide> getUserRide(int rideId);
+  Future<List<UserRide>> getPassengersForRide(int rideId);
 
   Future<User> getUser(int userId);
 
   Future<List<Message>> getMessages(int rideId);
 
   Future<void> submitLocation(String geoHash);
-  Future<String> getLocation(int userId);
+  Future<UserLocation> getUserLocation(int userId);
+  Future<List<UserLocation>> getUserLocations(List<int> userIds);
   Future<void> submitInvitation(int oppId, int rideId, int rideIdOrig);
   Future<void> submitMessage(Map<String, dynamic> msg);
   Future<void> subscribeChatGlobal(int rideId, void Function(Map<String, dynamic>) callback);
