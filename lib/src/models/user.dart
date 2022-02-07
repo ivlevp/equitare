@@ -115,3 +115,31 @@ class UserLocation {
   final String fromGeohash;
   final DateTime date;
 }
+
+class Invitation {
+  Invitation({
+    required this.ownerId,
+    required this.oppId,
+    required this.rideId,
+    required this.rideIdOrig,
+  });
+
+  factory Invitation.fromJson(Map map) => Invitation(
+        ownerId: map[EqDbColumn.eqOwnerId.name],
+        oppId: map[EqDbColumn.eqOppId.name],
+        rideId: map[EqDbColumn.eqRideId.name],
+        rideIdOrig: map[EqDbColumn.eqRideIdOrig.name],
+      );
+
+  Map toJson() => {
+        EqDbColumn.eqOwnerId.name: ownerId,
+        EqDbColumn.eqOppId.name: oppId,
+        EqDbColumn.eqRideId.name: rideId,
+        EqDbColumn.eqRideIdOrig.name: rideIdOrig,
+      };
+
+  final int ownerId;
+  final int oppId;
+  final int rideId;
+  final int rideIdOrig;
+}

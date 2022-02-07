@@ -62,7 +62,7 @@ class RideBloc {
     Globals().userRide = null;
     final selfRides = await Globals().dbService.getUserRides(Globals().user.id);
     if (selfRides.isEmpty) return;
-    await Globals().dbService.updatePassengerRide(selfRides.first.id, 0);
+    await Globals().dbService.updatePassengerRide(Globals().user.id, 0);
     _chatNotifications.add(EqChatNotification(NotificationType.clear));
     _submitSystemMessage(driverRideId,
         'Passenger %s has left the ride.'.trArgs([Globals().user.name]));
@@ -113,6 +113,7 @@ class RideBloc {
   void _onDbNewInvitation(Map<String, dynamic> msg) async {
     int oppId = msg[EqDbColumn.eqOppId.name];
     if (oppId != Globals().user.id) return;
+    int dbId = msg[EqDbColumn.eqId.name];
     int rideId = msg[EqDbColumn.eqRideId.name];
     int ownerId = msg[EqDbColumn.eqOwnerId.name];
     int rideIdOrig = msg[EqDbColumn.eqRideIdOrig.name];
@@ -121,12 +122,12 @@ class RideBloc {
         'Got new invitation from ${compatUser.id} ${compatUser.type.name}',
         name: _logSource);
     compatUser.isPassenger
-        ? _onInvitationFromPassenger(compatUser, rideId, rideIdOrig)
-        : _onInvitationFromDriver(compatUser, rideId);
+        ? _onInvitationFromPassenger(compatUser, rideId, rideIdOrig, dbId)
+        : _onInvitationFromDriver(compatUser, rideId, dbId);
   }
 
   void _onInvitationFromPassenger(
-      User passenger, int rideId, int rideIdOrig) async {
+      User passenger, int rideId, int rideIdOrig, int dbId) async {
     if (rideId != Globals().userRide!.id) return;
 
     final String text =
@@ -135,6 +136,7 @@ class RideBloc {
     _pushDeferredNotifications(EqChatNotification(NotificationType.invite,
         ownerId: passenger.id,
         rideId: rideIdOrig,
+        dbId: dbId,
         message: text,
         ride: Globals().userRide,
         acceptInvitation: _acceptPassengerRequest,
@@ -146,12 +148,13 @@ class RideBloc {
     _sendDeferredIfNeeded();
   }
 
-  void _onInvitationFromDriver(User driver, int rideId) async {
+  void _onInvitationFromDriver(User driver, int rideId, int dbId) async {
     //Global now: await Globals().dbService.subscribeChat(rideId, onNewMessage);
     try {
       await Globals()
           .dbService
-          .updatePassengerRide(Globals().userRide!.id, rideId);
+          .updatePassengerRide(Globals().user.id, rideId);
+      await Globals().dbService.deleteInvitation(dbId);
       final ride = await Globals().dbService.getUserRide(rideId);
       Globals().userRide = ride;
       updateLocations();
@@ -207,6 +210,7 @@ class RideBloc {
     try {
       Globals().dbService.submitInvitation(
           notification.ownerId, Globals().userRide!.id, Globals().userRide!.id);
+      if (notification.dbId != null) Globals().dbService.deleteInvitation(notification.dbId!);
     } on Exception catch (e) {
       developer.log('Failed to submit invitation', name: _logSource, error: e);
     }
@@ -214,6 +218,7 @@ class RideBloc {
   }
 
   void _cancelPassengerRequest(EqChatNotification notification) {
+    if (notification.dbId != null) Globals().dbService.deleteInvitation(notification.dbId!);
     _submitMessage(Globals().user.id, notification.rideId, 'Rejected'.tr);
     _canSendDeferred = true;
     _sendDeferredIfNeeded();
@@ -224,6 +229,7 @@ class RideBloc {
     _canSendDeferred = true;
     _chatNotifications.add(EqChatNotification(NotificationType.clear));
     if (Globals().userRide != null) {
+
       _chatNotifications.add(EqChatNotification(NotificationType.loadMessages,
           ride: Globals().userRide));
     }

@@ -27,6 +27,7 @@ class EqChatNotification {
   EqChatNotification(this.messageType,
       {this.ownerId = 0,
       this.rideId = 0,
+      this.dbId,
       this.message,
       this.ride,
       this.acceptInvitation,
@@ -35,6 +36,7 @@ class EqChatNotification {
   final NotificationType messageType;
   final int ownerId;
   final int rideId;
+  final int? dbId;
   final String? message;
   final UserRide? ride;
   final void Function(EqChatNotification)? acceptInvitation;

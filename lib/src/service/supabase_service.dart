@@ -234,11 +234,11 @@ class SupabaseService implements DBService {
   }
 
   @override
-  Future<int> updatePassengerRide(int rideId, int driverRideId) async {
+  Future<int> updatePassengerRide(int userId, int driverRideId) async {
     final response = await client
         .from(DBService.rideTable)
         .update({EqDbColumn.eqDriverRideId.name: driverRideId})
-        .eq(EqDbColumn.eqId.name, rideId)
+        .eq(EqDbColumn.eqUserId.name, userId)
         .execute();
     if (response.error != null) {
       Globals().showError('Failed to update passenger ride.'.tr);
@@ -301,5 +301,25 @@ class SupabaseService implements DBService {
         .eq(EqDbColumn.eqDriverRideId.name, rideId);
 
     return await _getRides(builder);
+  }
+
+  @override
+  Future<List<Invitation>> getInvitations(int rideId) async {
+    final builder = client.from(DBService.invitationsTable).select();
+    builder.eq(EqDbColumn.eqRideId.name, rideId);
+
+    sb.PostgrestResponse list = await builder.execute();
+    if (list.data == null || list.data.isEmpty) return [];
+
+    return list.data.map<Invitation>((e) => Invitation.fromJson(e!)).toList();
+  }
+
+  @override
+  Future<void> deleteInvitation(int id) async {
+    await client
+        .from(DBService.invitationsTable)
+        .delete()
+        .eq(EqDbColumn.eqId.name, id)
+        .execute();
   }
 }

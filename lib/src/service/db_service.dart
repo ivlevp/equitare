@@ -20,7 +20,7 @@ abstract class DBService {
   }
 
   Future<int> setPassengerRide(UserRide ride);
-  Future<int> updatePassengerRide(int rideId, int driverRideId);
+  Future<int> updatePassengerRide(int userId, int driverRideId);
   Future<void> deleteUserRides(int userId);
   Future<int> submitRide(UserRide ride);
   Future<List<UserRide>> getRides(EqUserType userType,
@@ -40,4 +40,7 @@ abstract class DBService {
   Future<void> submitMessage(Map<String, dynamic> msg);
   Future<void> subscribeChatGlobal(int rideId, void Function(Map<String, dynamic>) callback);
   Future<void> subscribeInvitationGlobal(int userId, void Function(Map<String, dynamic>) callback);
+
+  Future<List<Invitation>> getInvitations(int rideId);
+  Future<void> deleteInvitation(int id);
 }
