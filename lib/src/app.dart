@@ -42,6 +42,7 @@ class App extends StatelessWidget {
             localizationsDelegates: const [
               GlobalMaterialLocalizations.delegate,
               GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
             ],
             locale: Get.deviceLocale,
             fallbackLocale: const Locale('ru', 'RU'),

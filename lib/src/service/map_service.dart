@@ -71,12 +71,13 @@ class MapService {
     circles.add(targetCircle!);
   }
 
-  void addHomeMarker(LatLng pos) async {
+  void addHomeMarker(LatLng pos, bool isDriver) async {
     markers.removeWhere((element) => element.markerId.value == _homeMarker);
     markers.add(Marker(
         markerId: const MarkerId(_homeMarker),
         position: pos,
-        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure)));
+        anchor: const Offset(0.5, 0.5),
+        icon: await (isDriver ? driverBitmapDescriptor : passengerBitmapDescriptor)));
   }
 
   Future<void> addDriverMarker(LatLng pos) async {

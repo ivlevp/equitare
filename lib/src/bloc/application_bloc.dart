@@ -19,9 +19,7 @@ import 'package:get_storage/get_storage.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 class ApplicationBloc with ChangeNotifier {
-  ApplicationBloc(
-      this._selectedPlaceStream,
-      this.currentLocation,
+  ApplicationBloc(this._selectedPlaceStream, this.currentLocation,
       StreamController<EqChatNotification> chatNotifications)
       : _rideBloc = RideBloc(chatNotifications) {
     _rideBloc.updateLocations = _updateLocations;
@@ -146,7 +144,7 @@ class ApplicationBloc with ChangeNotifier {
     _mapController.complete(controller);
     //mapService.init(controller.mapId, _updateMarkers);
     if (!currentLocationValue?.isEmpty) {
-      mapService.addHomeMarker(currentLatLng);
+      mapService.addHomeMarker(currentLatLng, Globals().user.isDriver);
     }
 
     notifyListeners();
@@ -201,7 +199,7 @@ class ApplicationBloc with ChangeNotifier {
 
     _afterCameraMove = null;
     mapService.clearAll();
-    mapService.addHomeMarker(currentLatLng);
+    mapService.addHomeMarker(currentLatLng, Globals().user.isDriver);
     mapService.addTargetMarker(mapService.targetCircle!.center);
     mapService.addPolyline(currentLatLng, mapService.targetCircle!.center);
 
@@ -319,14 +317,18 @@ class ApplicationBloc with ChangeNotifier {
   void onNewPassengerRide(UserRide ride) {}
 
   void _loadCurrentUser() async {
-    final List<UserRide> rides =
-        await Globals().dbService.getUserRides(Globals().user.id);
-    if (rides.isNotEmpty) {
-      UserRide ride = rides.first;
-      if (ride.driverRideId != 0) {
-        ride = await Globals().dbService.getUserRide(ride.driverRideId);
+    List<UserRide> rides = [];
+    try {
+      rides = await Globals().dbService.getUserRides(Globals().user.id);
+      if (rides.isNotEmpty) {
+        UserRide ride = rides.first;
+        if (ride.driverRideId != 0) {
+          ride = await Globals().dbService.getUserRide(ride.driverRideId);
+        }
+        Globals().userRide = ride;
       }
-      Globals().userRide = ride;
+    } on Exception catch (_) {
+      developer.log('Ride not found.', name: _logSource);
     }
 
     _clearAll();
@@ -454,7 +456,8 @@ class ApplicationBloc with ChangeNotifier {
     String text = 'Your ride will be deleted.'.tr;
     if (Globals().userRide!.userId != Globals().user.id) {
       User driver = await Globals().getUser(Globals().userRide!.userId);
-      text = 'You will be removed from ride scheduled by driver ${driver.name}.'.tr;
+      text = 'You will be removed from ride scheduled by driver ${driver.name}.'
+          .tr;
     }
     Get.defaultDialog(
       title: 'Are you sure?'.tr,
@@ -484,21 +487,28 @@ class ApplicationBloc with ChangeNotifier {
   }
 
   void _updateLocations() async {
+    developer.log('_updateLocations() $currentLocationValue');
     if (currentLocationValue != null) {
       weather.init(currentLocationValue!);
       final latLng = GeoMath.latLng(currentLocationValue!);
-      mapService.addHomeMarker(latLng);
+      mapService.addHomeMarker(latLng, Globals().user.isDriver);
       await Globals().dbService.submitLocation(GeoMath.geohash(latLng));
     }
     if (Globals().isPassengerHasDriver()) {
-      final driverGeohash = await Globals().dbService.getUserLocation(
-          Globals().userRide!.userId);
-      mapService.addDriverMarker(GeoMath.fromGeohash(driverGeohash.fromGeohash));
+      final driverGeohash =
+          await Globals().dbService.getUserLocation(Globals().userRide!.userId);
+      mapService
+          .addDriverMarker(GeoMath.fromGeohash(driverGeohash.fromGeohash));
     }
     if (Globals().user.isDriver && Globals().userRide != null) {
-      final passengers = await Globals().dbService.getPassengersForRide(Globals().userRide!.id);
-      final locations = await Globals().dbService.getUserLocations(passengers.map((e) => e.userId).toList());
-      mapService.addPassengerMarkers(locations.map((e) => GeoMath.fromGeohash(e.fromGeohash)).toList());
+      final passengers = await Globals()
+          .dbService
+          .getPassengersForRide(Globals().userRide!.id);
+      final locations = await Globals()
+          .dbService
+          .getUserLocations(passengers.map((e) => e.userId).toList());
+      mapService.addPassengerMarkers(
+          locations.map((e) => GeoMath.fromGeohash(e.fromGeohash)).toList());
     }
     notifyListeners();
   }

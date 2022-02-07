@@ -1,7 +1,6 @@
 import 'package:equitare/src/models/message.dart';
 import 'package:equitare/src/models/user.dart';
 import 'package:equitare/src/models/user_ride.dart';
-import 'package:equitare/src/service/backendless_service.dart';
 import 'package:equitare/src/service/supabase_service.dart';
 
 enum DBServiceType { backendless, supabase }
@@ -13,11 +12,7 @@ abstract class DBService {
   static const invitationsTable = 'eqInvitations';
   static const userLocationsTable = 'eqUserLocations';
 
-  static DBService getDbService(DBServiceType type) {
-    if (type == DBServiceType.backendless) return BackendlessService();
-
-    return SupabaseService();
-  }
+  static DBService getDbService(DBServiceType type) => SupabaseService();
 
   Future<int> setPassengerRide(UserRide ride);
   Future<int> updatePassengerRide(int userId, int driverRideId);

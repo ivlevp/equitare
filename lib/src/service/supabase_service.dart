@@ -255,6 +255,8 @@ class SupabaseService implements DBService {
         .from(DBService.userLocationsTable)
         .upsert(location.toJson(), onConflict: EqDbColumn.eqUserId.name)
         .execute();
+    developer.log('submitLocation() $location');
+
     if (response.error != null) {
       Globals().showError('Failed to process request.'.tr);
       throw Exception(response.error);

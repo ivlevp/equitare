@@ -88,6 +88,9 @@ class User {
   bool get isDriver => type == EqUserType.driver;
   bool get isPassenger => type == EqUserType.passenger;
 
+  @override
+  String toString() => toJson().toString();
+
   int id;
   EqUserType type;
   EqUserStatus status = EqUserStatus.ok;
@@ -110,6 +113,9 @@ class UserLocation {
         EqDbColumn.eqFromGeohash.name: fromGeohash,
         EqDbColumn.eqDate.name: date.millisecondsSinceEpoch,
       };
+
+  @override
+  String toString() => toJson().toString();
 
   final int userId;
   final String fromGeohash;
@@ -137,6 +143,9 @@ class Invitation {
         EqDbColumn.eqRideId.name: rideId,
         EqDbColumn.eqRideIdOrig.name: rideIdOrig,
       };
+
+  @override
+  String toString() => toJson().toString();
 
   final int ownerId;
   final int oppId;

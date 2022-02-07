@@ -37,23 +37,23 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.4
   google_maps_flutter: ^2.1.1
-  provider: ^6.0.1
-  flutter_local_notifications: ^9.1.4
+  provider: ^6.0.2
+  flutter_local_notifications: ^9.2.0
   material_floating_search_bar: ^0.3.6
   http: ^0.13.4
   implicitly_animated_reorderable_list: ^0.4.2
   location: ^4.3.0
   catcher: ^0.6.9
   get_storage: ^2.0.3
-  get: ^4.5.1
+  get: ^4.6.1
   volume_watcher: ^2.0.1
   weather: ^2.0.1
   weather_icons: ^3.0.0
-  backendless_sdk: ^7.1.7
+#  backendless_sdk: ^7.1.7
   bezier: ^1.2.0
   random_color: ^1.0.6-nullsafety
   google_maps_cluster_manager: ^3.0.0+1
-  dart_geohash: ^2.0.1
+  dart_geohash: ^2.0.2
   supabase: ^0.2.14
   badges: ^2.0.2
   dash_chat_2: ^0.0.3
@@ -62,14 +62,14 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  test: ^1.17.12
+  test: ^1.19.5
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
   # activated in the `analysis_options.yaml` file located at the root of your
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
-  flutter_lints: ^1.0.0
+  flutter_lints: ^1.0.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
