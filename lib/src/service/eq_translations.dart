@@ -5,6 +5,7 @@ class EqTranslations extends Translations {
   Map<String, Map<String, String>> get keys => {
         'ru': {
           'title': 'Подвезу!',
+          'Application is running.': 'Приложение работает.',
           'Error': 'Ошибка',
           'Info': 'Информация',
           'Settings': 'Настройки',

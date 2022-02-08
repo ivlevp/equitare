@@ -1,11 +1,25 @@
 import 'dart:async';
 import 'dart:developer' as developer;
 
+import 'package:background_location/background_location.dart' as bl;
 import 'package:equitare/src/models/location.dart';
 import 'package:flutter/services.dart';
+import 'package:get/utils.dart';
 import 'package:location/location.dart' as service;
 
 class GeolocatorService {
+  GeolocatorService() {
+    startBackgroundLocation();
+  }
+
+  void startBackgroundLocation() async {
+    await bl.BackgroundLocation.setAndroidNotification(
+      title: 'title'.tr,
+      message: 'Application is running.'.tr,
+    );
+    await bl.BackgroundLocation.startLocationService();
+  }
+
   final service.Location location = service.Location();
   String get _logSource => runtimeType.toString();
   Timer? _checkServiceStatus;
