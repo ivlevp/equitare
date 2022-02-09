@@ -16,6 +16,7 @@ abstract class DBService {
 
   Future<int> setPassengerRide(UserRide ride);
   Future<int> updatePassengerRide(int userId, int driverRideId);
+  Future<void> resetPassengerRidesForDriver(int driverRideId);
   Future<void> deleteUserRides(int userId);
   Future<int> submitRide(UserRide ride);
   Future<List<UserRide>> getRides(EqUserType userType,
@@ -38,5 +39,4 @@ abstract class DBService {
 
   Future<List<Invitation>> getInvitations(int oppId);
   Future<void> deleteInvitation(int id);
-  Future<void> deleteUserInvitations(int ownerId);
 }

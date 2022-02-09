@@ -66,7 +66,8 @@ class MapService {
         strokeWidth: 1,
         strokeColor: Colors.blue,
         radius: radius,
-        center: point);
+        center: point,
+        zIndex: 100);
     circles.clear();
     circles.add(targetCircle!);
   }

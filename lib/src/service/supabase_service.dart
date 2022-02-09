@@ -316,10 +316,15 @@ class SupabaseService implements DBService {
   }
 
   @override
-  Future<void> deleteUserInvitations(int ownerId) async {
-    await _invitationsTable
-        .delete()
-        .eq(EqDbColumn.eqOwnerId.name, ownerId)
+  Future<void> resetPassengerRidesForDriver(int driverRideId) async {
+    final response = await _rideTable
+        .update({EqDbColumn.eqDriverRideId.name: 0})
+        .eq(EqDbColumn.eqDriverRideId.name, driverRideId)
         .execute();
+    if (response.error != null) {
+      Globals().showError('Failed to reset passenger rides.'.tr);
+      throw Exception(response.error);
+    }
   }
+
 }

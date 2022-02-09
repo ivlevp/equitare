@@ -24,7 +24,6 @@ class RideBloc {
   String get _logSource => runtimeType.toString();
 
   void onUserRideSubmitted(UserRide ride) async {
-    await Globals().dbService.deleteUserInvitations(ride.userId);
     final List<String> result = GeoMath.buildTargetBounds(
         GeoMath.fromGeohash(ride.toGeohash), ride.endRadius.toDouble());
     final List<UserRide> close = await Globals().dbService.getRides(
@@ -59,14 +58,18 @@ class RideBloc {
   }
 
   void onDeleteRide() async {
+    if (Globals().userRide == null) return;
+    if (Globals().user.isDriver) {
+      _submitMessage(Globals().user.id, Globals().userRide!.id, 'Sorry, the ride is cancelled.'.tr);
+      await Globals().dbService.resetPassengerRidesForDriver(Globals().userRide!.id);
+    }
     await Globals().dbService.deleteUserRides(Globals().user.id);
-    await Globals().dbService.deleteUserInvitations(Globals().user.id);
     final driverRideId = Globals().userRide!.id;
     Globals().userRide = null;
+    _chatNotifications.add(EqChatNotification(NotificationType.clear));
     final selfRides = await Globals().dbService.getUserRides(Globals().user.id);
     if (selfRides.isEmpty) return;
     await Globals().dbService.updatePassengerRide(Globals().user.id, 0);
-    _chatNotifications.add(EqChatNotification(NotificationType.clear));
     _submitSystemMessage(driverRideId,
         'Passenger %s has left the ride.'.trArgs([Globals().user.name]));
   }
@@ -222,7 +225,7 @@ class RideBloc {
 
   void _cancelPassengerRequest(EqChatNotification notification) {
     if (notification.dbId != null) Globals().dbService.deleteInvitation(notification.dbId!);
-    _submitMessage(Globals().user.id, notification.rideId, 'Rejected'.tr);
+    _submitMessage(Globals().user.id, notification.rideId, 'Sorry, the ride is cancelled.'.tr);
     _canSendDeferred = true;
     _sendDeferredIfNeeded();
   }

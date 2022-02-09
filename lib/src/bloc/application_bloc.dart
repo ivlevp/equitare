@@ -317,6 +317,8 @@ class ApplicationBloc with ChangeNotifier {
   void onNewPassengerRide(UserRide ride) {}
 
   void _loadCurrentUser() async {
+    Globals().setLoading(true);
+    notifyListeners();
     List<UserRide> rides = [];
     try {
       rides = await Globals().dbService.getUserRides(Globals().user.id);
@@ -333,11 +335,9 @@ class ApplicationBloc with ChangeNotifier {
 
     _clearAll();
 
-    Globals().setLoading(true);
-    notifyListeners();
-    _loadRides(rides);
-    _rideBloc.setCurrentUser(Globals().user.id);
-    _updateLocations();
+    _drawRides(rides);
+    await _rideBloc.setCurrentUser(Globals().user.id);
+    await _updateLocations();
   }
 
   void onSetUser(EqUser? user) async {
@@ -409,9 +409,10 @@ class ApplicationBloc with ChangeNotifier {
       mapService.circles.add(Circle(
           circleId: CircleId('userTo${ride.userId}'),
           fillColor: type == 0
-              ? Colors.red.withOpacity(0.3)
-              : Colors.green.withOpacity(0.3),
+              ? Colors.red.withOpacity(0.2)
+              : Colors.green.withOpacity(0.2),
           strokeWidth: 1,
+          strokeColor: Colors.green,
           center: ride.finish,
           radius: ride.endRadius.toDouble()));
     }
@@ -430,7 +431,7 @@ class ApplicationBloc with ChangeNotifier {
     notifyListeners();
   }
 
-  void _loadRides(List<UserRide> rides) {
+  void _drawRides(List<UserRide> rides) {
     List<LatLng> bounds = [];
     for (var ride in rides) {
       bounds.addAll([ride.start, ride.finish]);
@@ -486,7 +487,7 @@ class ApplicationBloc with ChangeNotifier {
     _updateLocations();
   }
 
-  void _updateLocations() async {
+  Future<void> _updateLocations() async {
     developer.log('_updateLocations() $currentLocationValue');
     if (currentLocationValue != null) {
       weather.init(currentLocationValue!);
