@@ -342,7 +342,7 @@ class ApplicationBloc with ChangeNotifier {
 
   void onSetUser(EqUser? user) async {
     if (user == null) return;
-
+    Globals().userRide = null;
     Globals().setUser(User(
         type: user == EqUser.driver ? EqUserType.driver : EqUserType.passenger,
         id: user.index,
@@ -463,7 +463,7 @@ class ApplicationBloc with ChangeNotifier {
       title: 'Are you sure?'.tr,
       content: Text(text),
       onConfirm: () {
-        _rideBloc.onUserRemovedFromRide();
+        _rideBloc.onDeleteRide();
         _clearAll();
         notifyListeners();
         Get.back();

@@ -300,9 +300,9 @@ class SupabaseService implements DBService {
   }
 
   @override
-  Future<List<Invitation>> getInvitations(int rideId) async {
+  Future<List<Invitation>> getInvitations(int oppId) async {
     final builder = _invitationsTable.select();
-    builder.eq(EqDbColumn.eqRideId.name, rideId);
+    builder.eq(EqDbColumn.eqOppId.name, oppId);
 
     sb.PostgrestResponse list = await builder.execute();
     if (list.data == null || list.data.isEmpty) return [];
@@ -313,5 +313,13 @@ class SupabaseService implements DBService {
   @override
   Future<void> deleteInvitation(int id) async {
     await _invitationsTable.delete().eq(EqDbColumn.eqId.name, id).execute();
+  }
+
+  @override
+  Future<void> deleteUserInvitations(int ownerId) async {
+    await _invitationsTable
+        .delete()
+        .eq(EqDbColumn.eqOwnerId.name, ownerId)
+        .execute();
   }
 }

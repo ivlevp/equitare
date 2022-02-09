@@ -24,6 +24,7 @@ class RideBloc {
   String get _logSource => runtimeType.toString();
 
   void onUserRideSubmitted(UserRide ride) async {
+    await Globals().dbService.deleteUserInvitations(ride.userId);
     final List<String> result = GeoMath.buildTargetBounds(
         GeoMath.fromGeohash(ride.toGeohash), ride.endRadius.toDouble());
     final List<UserRide> close = await Globals().dbService.getRides(
@@ -57,7 +58,9 @@ class RideBloc {
     _sendSelfRide(ride);
   }
 
-  void onUserRemovedFromRide() async {
+  void onDeleteRide() async {
+    await Globals().dbService.deleteUserRides(Globals().user.id);
+    await Globals().dbService.deleteUserInvitations(Globals().user.id);
     final driverRideId = Globals().userRide!.id;
     Globals().userRide = null;
     final selfRides = await Globals().dbService.getUserRides(Globals().user.id);
@@ -110,7 +113,7 @@ class RideBloc {
   }
   */
 
-  void _onDbNewInvitation(Map<String, dynamic> msg) async {
+  Future<void> _onDbNewInvitation(Map<String, dynamic> msg) async {
     int oppId = msg[EqDbColumn.eqOppId.name];
     if (oppId != Globals().user.id) return;
     int dbId = msg[EqDbColumn.eqId.name];
@@ -224,7 +227,7 @@ class RideBloc {
     _sendDeferredIfNeeded();
   }
 
-  void setCurrentUser(int userId) {
+  Future<void> setCurrentUser(int userId) async {
     _deferredNotifications.clear();
     _canSendDeferred = true;
     _chatNotifications.add(EqChatNotification(NotificationType.clear));
@@ -232,6 +235,17 @@ class RideBloc {
 
       _chatNotifications.add(EqChatNotification(NotificationType.loadMessages,
           ride: Globals().userRide));
+
+      final invitations = await Globals().dbService.getInvitations(Globals().user.id);
+      for (var i in invitations) {
+        try {
+          await Globals().dbService.getUserRide(i.rideIdOrig);
+          await _onDbNewInvitation(i.toJson());
+          return;
+        } on Exception catch (_) {
+          await Globals().dbService.deleteInvitation(i.dbId);
+        }
+      }
     }
   }
 

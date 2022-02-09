@@ -36,6 +36,7 @@ abstract class DBService {
   Future<void> subscribeChatGlobal(int rideId, void Function(Map<String, dynamic>) callback);
   Future<void> subscribeInvitationGlobal(int userId, void Function(Map<String, dynamic>) callback);
 
-  Future<List<Invitation>> getInvitations(int rideId);
+  Future<List<Invitation>> getInvitations(int oppId);
   Future<void> deleteInvitation(int id);
+  Future<void> deleteUserInvitations(int ownerId);
 }

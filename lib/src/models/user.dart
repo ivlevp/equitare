@@ -124,6 +124,7 @@ class UserLocation {
 
 class Invitation {
   Invitation({
+    required this.dbId,
     required this.ownerId,
     required this.oppId,
     required this.rideId,
@@ -131,13 +132,15 @@ class Invitation {
   });
 
   factory Invitation.fromJson(Map map) => Invitation(
+        dbId: map[EqDbColumn.eqId.name],
         ownerId: map[EqDbColumn.eqOwnerId.name],
         oppId: map[EqDbColumn.eqOppId.name],
         rideId: map[EqDbColumn.eqRideId.name],
         rideIdOrig: map[EqDbColumn.eqRideIdOrig.name],
       );
 
-  Map toJson() => {
+  Map<String, dynamic> toJson() => {
+        EqDbColumn.eqId.name: dbId,
         EqDbColumn.eqOwnerId.name: ownerId,
         EqDbColumn.eqOppId.name: oppId,
         EqDbColumn.eqRideId.name: rideId,
@@ -147,6 +150,7 @@ class Invitation {
   @override
   String toString() => toJson().toString();
 
+  final int dbId;
   final int ownerId;
   final int oppId;
   final int rideId;
