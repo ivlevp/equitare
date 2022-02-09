@@ -20,6 +20,7 @@ class EqTranslations extends Translations {
           'Invite': 'Пригласить',
           'Reject': 'Отказать',
           'Rejected': 'Отказано',
+          'Sorry, the ride is cancelled.': 'Извините, поездка отменена.',
           'Join': 'Отправить запрос',
           'Hide': 'Скрыть',
           'System': 'Система',
