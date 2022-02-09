@@ -11,8 +11,18 @@ import 'package:supabase/supabase.dart' as sb;
 class SupabaseService implements DBService {
   SupabaseService() {
     //saveUsers();
+    _userLocationsTable = client.from(DBService.userLocationsTable);
+    _userTable = client.from(DBService.userTable);
+    _invitationsTable = client.from(DBService.invitationsTable);
+    _rideTable = client.from(DBService.rideTable);
+    _messagesTable = client.from(DBService.messagesTable);
   }
   final sb.SupabaseClient client = sb.SupabaseClient(_url, _key);
+  late sb.SupabaseQueryBuilder _userLocationsTable;
+  late sb.SupabaseQueryBuilder _userTable;
+  late sb.SupabaseQueryBuilder _invitationsTable;
+  late sb.SupabaseQueryBuilder _rideTable;
+  late sb.SupabaseQueryBuilder _messagesTable;
   sb.RealtimeSubscription? chatSubscription;
   sb.RealtimeSubscription? invitationSubscription;
   static const _url = 'https://axztcboqcqddlccvytgs.supabase.co';
@@ -29,8 +39,7 @@ class SupabaseService implements DBService {
 
   @override
   Future<int> submitRide(UserRide ride) async {
-    final response =
-        await client.from(DBService.rideTable).insert(ride.toJson()).execute();
+    final response = await _rideTable.insert(ride.toJson()).execute();
     if (response.error != null) {
       Globals().showError('Failed to process request.'.tr);
       throw Exception(response.error);
@@ -40,19 +49,12 @@ class SupabaseService implements DBService {
 
   @override
   Future<void> deleteUserRides(int userId) async {
-    await client
-        .from(DBService.rideTable)
-        .delete()
-        .eq(EqDbColumn.eqUserId.name, userId)
-        .execute();
+    await _rideTable.delete().eq(EqDbColumn.eqUserId.name, userId).execute();
   }
 
   @override
   Future<List<UserRide>> getUserRides(int userId) async {
-    final builder = client
-        .from(DBService.rideTable)
-        .select()
-        .eq(EqDbColumn.eqUserId.name, userId);
+    final builder = _rideTable.select().eq(EqDbColumn.eqUserId.name, userId);
 
     return await _getRides(builder);
   }
@@ -60,7 +62,7 @@ class SupabaseService implements DBService {
   @override
   Future<List<UserRide>> getRides(EqUserType userType,
       {List<String>? geoHashes, int limit = 20}) async {
-    final builder = client.from(DBService.rideTable).select();
+    final builder = _rideTable.select();
     builder.eq(EqDbColumn.eqUserType.name, userType.index).limit(limit);
     if (geoHashes != null) {
       String or =
@@ -90,9 +92,8 @@ class SupabaseService implements DBService {
           name: _logSource);
     }
 
-    chatSubscription = client
-        .from(DBService.messagesTable)
-        .on(sb.SupabaseEventTypes.insert, (payload) {
+    chatSubscription =
+        _messagesTable.on(sb.SupabaseEventTypes.insert, (payload) {
       if (payload.newRecord != null) callback(payload.newRecord!);
     }).subscribe((String event, {String? errorMsg}) {
       if (errorMsg != null) {
@@ -120,9 +121,8 @@ class SupabaseService implements DBService {
           name: _logSource);
     }
 
-    invitationSubscription = client
-        .from(DBService.invitationsTable)
-        .on(sb.SupabaseEventTypes.insert, (payload) {
+    invitationSubscription =
+        _invitationsTable.on(sb.SupabaseEventTypes.insert, (payload) {
       if (payload.newRecord != null) callback(payload.newRecord!);
     }).subscribe((String event, {String? errorMsg}) {
       if (errorMsg == null) {
@@ -144,8 +144,7 @@ class SupabaseService implements DBService {
 
   @override
   Future<sb.PostgrestResponse> submitMessage(Map<String, dynamic> msg) async {
-    final response =
-        await client.from(DBService.messagesTable).insert(msg).execute();
+    final response = await _messagesTable.insert(msg).execute();
     if (response.error != null) {
       Globals().showError('Failed to submit message.'.tr);
       throw Exception(response.error);
@@ -165,7 +164,7 @@ class SupabaseService implements DBService {
           updated: DateTime.now());
       developer.log('Creating user ${u.toJson()}', name: _logSource);
       try {
-        await client.from(DBService.userTable).insert(u.toJson()).execute();
+        await _userTable.insert(u.toJson()).execute();
         developer.log('User created', name: _logSource);
       } on Exception catch (e) {
         developer.log('Failed to save user $user', name: _logSource, error: e);
@@ -183,8 +182,7 @@ class SupabaseService implements DBService {
       EqDbColumn.eqRideIdOrig.name: rideIdOrig,
       EqDbColumn.eqDate.name: DateTime.now().millisecondsSinceEpoch,
     };
-    final response =
-        await client.from(DBService.invitationsTable).insert(msg).execute();
+    final response = await _invitationsTable.insert(msg).execute();
     if (response.error != null) {
       Globals()
           .showError('Failed to submit invitation to $oppId for $rideId.'.tr);
@@ -195,7 +193,7 @@ class SupabaseService implements DBService {
 
   @override
   Future<UserRide> getUserRide(int rideId) async {
-    final builder = client.from(DBService.rideTable).select();
+    final builder = _rideTable.select();
     builder.eq(EqDbColumn.eqId.name, rideId);
 
     final rides = await _getRides(builder);
@@ -206,7 +204,7 @@ class SupabaseService implements DBService {
 
   @override
   Future<List<Message>> getMessages(int rideId) async {
-    final builder = client.from(DBService.messagesTable).select();
+    final builder = _messagesTable.select();
     builder.eq(EqDbColumn.eqRideId.name, rideId);
     final sb.PostgrestResponse list = await builder.execute();
     developer.log('getMessages() query ${builder.url.query}', name: _logSource);
@@ -219,7 +217,7 @@ class SupabaseService implements DBService {
 
   @override
   Future<User> getUser(int userId) async {
-    final builder = client.from(DBService.userTable).select();
+    final builder = _userTable.select();
     builder.eq(EqDbColumn.eqId.name, userId);
 
     final sb.PostgrestResponse list = await builder.execute();
@@ -235,8 +233,7 @@ class SupabaseService implements DBService {
 
   @override
   Future<int> updatePassengerRide(int userId, int driverRideId) async {
-    final response = await client
-        .from(DBService.rideTable)
+    final response = await _rideTable
         .update({EqDbColumn.eqDriverRideId.name: driverRideId})
         .eq(EqDbColumn.eqUserId.name, userId)
         .execute();
@@ -251,8 +248,7 @@ class SupabaseService implements DBService {
   Future<void> submitLocation(String geoHash) async {
     UserLocation location = UserLocation(
         date: DateTime.now(), userId: Globals().user.id, fromGeohash: geoHash);
-    final response = await client
-        .from(DBService.userLocationsTable)
+    final response = await _userLocationsTable
         .upsert(location.toJson(), onConflict: EqDbColumn.eqUserId.name)
         .execute();
     developer.log('submitLocation() $location');
@@ -266,7 +262,7 @@ class SupabaseService implements DBService {
 
   @override
   Future<UserLocation> getUserLocation(int userId) async {
-    final builder = client.from(DBService.userLocationsTable).select();
+    final builder = _userLocationsTable.select();
     builder.eq(EqDbColumn.eqUserId.name, userId);
 
     sb.PostgrestResponse list = await builder.execute();
@@ -280,7 +276,7 @@ class SupabaseService implements DBService {
   @override
   Future<List<UserLocation>> getUserLocations(List<int> userIds) async {
     if (userIds.isEmpty) return [];
-    final builder = client.from(DBService.userLocationsTable).select();
+    final builder = _userLocationsTable.select();
     String or =
         '${EqDbColumn.eqUserId.name}.eq.${userIds.join(',${EqDbColumn.eqUserId.name}.eq.')}';
     builder.or(or);
@@ -297,17 +293,15 @@ class SupabaseService implements DBService {
 
   @override
   Future<List<UserRide>> getPassengersForRide(int rideId) async {
-    final builder = client
-        .from(DBService.rideTable)
-        .select()
-        .eq(EqDbColumn.eqDriverRideId.name, rideId);
+    final builder =
+        _rideTable.select().eq(EqDbColumn.eqDriverRideId.name, rideId);
 
     return await _getRides(builder);
   }
 
   @override
   Future<List<Invitation>> getInvitations(int rideId) async {
-    final builder = client.from(DBService.invitationsTable).select();
+    final builder = _invitationsTable.select();
     builder.eq(EqDbColumn.eqRideId.name, rideId);
 
     sb.PostgrestResponse list = await builder.execute();
@@ -318,10 +312,6 @@ class SupabaseService implements DBService {
 
   @override
   Future<void> deleteInvitation(int id) async {
-    await client
-        .from(DBService.invitationsTable)
-        .delete()
-        .eq(EqDbColumn.eqId.name, id)
-        .execute();
+    await _invitationsTable.delete().eq(EqDbColumn.eqId.name, id).execute();
   }
 }
