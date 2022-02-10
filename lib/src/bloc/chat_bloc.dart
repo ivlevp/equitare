@@ -270,7 +270,7 @@ class SystemMessageText extends DefaultMessageText {
   @override
   Widget build(BuildContext context) => Column(children: [
         Text(message.text,
-            textAlign: TextAlign.center, style: _buildTextStyle(message))
+            textAlign: TextAlign.left, style: _buildTextStyle(message))
       ]);
 
   static TextStyle _buildTextStyle(ChatMessage message) {

@@ -90,8 +90,10 @@ class RideBloc {
     developer.log('Sending system message for new ride ${ride.id}',
         name: _logSource);
 
-    final String message =
-        'Запланирована поездка пользователем ${Globals().user.name}. Выезд сегодня с $start по $end по цене ${ride.price.toStringAsFixed(0)} р.';
+    String message =
+    Globals().user.isPassenger ?
+        'Запланирована поездка пассажира ${Globals().user.name}.' 'Выезд сегодня с $start по $end по цене ${ride.price.toStringAsFixed(0)} р.'
+    : 'Детали поездки водителя ${Globals().user.name}:' '\n' 'Выезд сегодня с $start по $end' '\n' 'Цена ${ride.price.toStringAsFixed(0)} р.';
     _submitSystemMessage(ride.id, message);
   }
 
