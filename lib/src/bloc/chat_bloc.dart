@@ -145,8 +145,8 @@ class ChatBloc extends ChangeNotifier {
         user: _systemUser,
         customProperties: {},
         text: r.getProperty(CustomProperty.invite) == true
-            ? 'Приглашение отправлено.'
-            : 'Отказано.');
+            ? (Globals().user.isDriver ? 'Invite has been sent.'.tr : 'Request has been sent.'.tr)
+            : 'Rejected.'.tr);
     messages.insert(0, chatMsg);
 
     ChatMessage m = r.getProperty(CustomProperty.message);
@@ -172,12 +172,8 @@ class ChatBloc extends ChangeNotifier {
     }
 
     needReply = true;
-    String ok = 'Invite'.tr;
+    String ok = Globals().user.isPassenger ? 'Join'.tr : 'Invite'.tr;
     String cancel = 'Reject'.tr;
-    if (Globals().user.isPassenger) {
-      ok = 'Join'.tr;
-      cancel = 'Hide'.tr;
-    }
 
     List<QuickReply> replies = [
       QuickReply(title: ok, customProperties: {

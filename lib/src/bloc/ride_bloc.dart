@@ -57,21 +57,26 @@ class RideBloc {
     _sendSelfRide(ride);
   }
 
-  void onDeleteRide() async {
+  Future<void> onDeleteRide() async {
     if (Globals().userRide == null) return;
     if (Globals().user.isDriver) {
       _submitMessage(Globals().user.id, Globals().userRide!.id, 'Sorry, the ride is cancelled.'.tr);
       await Globals().dbService.resetPassengerRidesForDriver(Globals().userRide!.id);
+      await Globals().dbService.deleteUserRides(Globals().user.id);
     }
-    await Globals().dbService.deleteUserRides(Globals().user.id);
-    final driverRideId = Globals().userRide!.id;
+    else {
+      if (Globals().user.id != Globals().userRide!.userId) {
+        final driverRideId = Globals().userRide!.id;
+        _submitSystemMessage(driverRideId,
+            'Passenger %s has left the ride.'.trArgs([Globals().user.name]));
+        await Globals().dbService.updatePassengerRide(Globals().user.id, 0);
+      }
+      else {
+        await Globals().dbService.deleteUserRides(Globals().user.id);
+      }
+    }
     Globals().userRide = null;
     _chatNotifications.add(EqChatNotification(NotificationType.clear));
-    final selfRides = await Globals().dbService.getUserRides(Globals().user.id);
-    if (selfRides.isEmpty) return;
-    await Globals().dbService.updatePassengerRide(Globals().user.id, 0);
-    _submitSystemMessage(driverRideId,
-        'Passenger %s has left the ride.'.trArgs([Globals().user.name]));
   }
 
   void _sendSelfRide(UserRide ride) async {

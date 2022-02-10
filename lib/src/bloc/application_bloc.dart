@@ -86,7 +86,7 @@ class ApplicationBloc with ChangeNotifier {
     } on Exception catch (_) {
       currentLocation.sink.add(Location.empty());
     }
-    _geolocatorService.subscribeLocationChange(currentLocation.sink);
+    _geolocatorService.subscribeLocationChange(currentLocation.sink, Globals().user.isDriver ? 60 : 180);
 
     notifyListeners();
   }
@@ -154,37 +154,6 @@ class ApplicationBloc with ChangeNotifier {
           duration: const Duration(seconds: 7),
           snackPosition: SnackPosition.BOTTOM);
     }
-  }
-
-  UserRide buildRide({int? fromTime, int? toTime, double? price}) => UserRide(
-      start: currentLatLng,
-      finish: mapService.targetCircle!.center,
-      userId: Globals().user.id,
-      userType: Globals().user.type.index,
-      endRadius: mapService.targetCircle!.radius.round(),
-      date: DateTime.now().millisecondsSinceEpoch,
-      fromTime: fromTime ?? Globals().userRide!.fromTime,
-      toTime: toTime ?? Globals().userRide!.toTime,
-      price: price ?? Globals().userRide!.price);
-
-  void addRide() {
-    Get.defaultDialog(
-        title: 'Ride details'.tr,
-        textConfirm: 'Submit'.tr,
-        textCancel: 'Cancel'.tr,
-        content: RideDetails(this),
-        radius: 10,
-        barrierDismissible: false,
-        onCancel: () {
-          onDeleteRide();
-          Get.back();
-        },
-        onConfirm: () {
-          showAddRideButton = false;
-          Globals().setLoading(true);
-          Get.back();
-          submitRide();
-        });
   }
 
   void submitRide() async {
@@ -316,7 +285,7 @@ class ApplicationBloc with ChangeNotifier {
 
   void onNewPassengerRide(UserRide ride) {}
 
-  void _loadCurrentUser() async {
+  Future<void> _loadCurrentUser() async {
     Globals().setLoading(true);
     notifyListeners();
     List<UserRide> rides = [];
@@ -448,6 +417,38 @@ class ApplicationBloc with ChangeNotifier {
     notifyListeners();
   }
 
+  UserRide buildRide({int? fromTime, int? toTime, double? price}) => UserRide(
+      start: currentLatLng,
+      finish: mapService.targetCircle!.center,
+      userId: Globals().user.id,
+      userType: Globals().user.type.index,
+      endRadius: mapService.targetCircle!.radius.round(),
+      date: DateTime.now().millisecondsSinceEpoch,
+      fromTime: fromTime ?? Globals().userRide!.fromTime,
+      toTime: toTime ?? Globals().userRide!.toTime,
+      price: price ?? Globals().userRide!.price);
+
+  void onAddRide() {
+    Get.defaultDialog(
+        title: 'Ride details'.tr,
+        textConfirm: 'Submit'.tr,
+        textCancel: 'Cancel'.tr,
+        content: RideDetails(this),
+        radius: 10,
+        barrierDismissible: false,
+        onCancel: () {
+          Globals().userRide = null;
+          onDeleteRide();
+          Get.back();
+        },
+        onConfirm: () {
+          showAddRideButton = false;
+          Globals().setLoading(true);
+          Get.back();
+          submitRide();
+        });
+  }
+
   void onDeleteRide() async {
     if (Globals().userRide == null) {
       _clearAll();
@@ -457,24 +458,20 @@ class ApplicationBloc with ChangeNotifier {
     String text = 'Your ride will be deleted.'.tr;
     if (Globals().userRide!.userId != Globals().user.id) {
       User driver = await Globals().getUser(Globals().userRide!.userId);
-      text = 'You will be removed from ride scheduled by driver ${driver.name}.'
-          .tr;
+      text = 'You will be removed from ride scheduled by driver %s.'.trArgs([driver.name]);
     }
     Get.defaultDialog(
-      title: 'Are you sure?'.tr,
+      title: 'Confirmation'.tr,
+      textConfirm: 'Submit'.tr,
+      textCancel: 'Cancel'.tr,
       content: Text(text),
-      onConfirm: () {
-        _rideBloc.onDeleteRide();
-        _clearAll();
-        notifyListeners();
+      onConfirm: () async {
         Get.back();
+        await _rideBloc.onDeleteRide();
+        await _loadCurrentUser();
       },
       onCancel: Get.back,
     );
-  }
-
-  void onAddRide() {
-    addRide();
   }
 
   void onResetUserData(int userId) {

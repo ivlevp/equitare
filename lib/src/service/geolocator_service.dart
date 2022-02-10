@@ -17,6 +17,7 @@ class GeolocatorService {
       title: 'title'.tr,
       message: 'Application is running.'.tr,
     );
+    await bl.BackgroundLocation.setAndroidConfiguration(60 * 1000);
     await bl.BackgroundLocation.startLocationService();
   }
 
@@ -47,9 +48,9 @@ class GeolocatorService {
     return Location(lat: ld.latitude!, lng: ld.longitude!);
   }
 
-  void subscribeLocationChange(StreamSink<Location> stream) {
+  void subscribeLocationChange(StreamSink<Location> stream, int intervalSeconds) {
     _checkServiceStatus ??=
-        Timer.periodic(const Duration(seconds: 30), (timer) async {
+        Timer.periodic(Duration(seconds: intervalSeconds), (timer) async {
       try {
         var enabled = await serviceEnabled();
         if (!enabled) {
