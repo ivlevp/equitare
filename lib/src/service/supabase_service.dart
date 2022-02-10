@@ -5,6 +5,7 @@ import 'package:equitare/src/models/user.dart';
 import 'package:equitare/src/models/user_ride.dart';
 import 'package:equitare/src/service/db_service.dart';
 import 'package:equitare/src/service/globals.dart';
+import 'package:get/get_connect/http/src/status/http_status.dart';
 import 'package:get/get_utils/src/extensions/internacionalization.dart';
 import 'package:supabase/supabase.dart' as sb;
 
@@ -40,7 +41,7 @@ class SupabaseService implements DBService {
   @override
   Future<int> submitRide(UserRide ride) async {
     final response = await _rideTable.insert(ride.toJson()).execute();
-    if (response.error != null) {
+    if (response.hasError) {
       Globals().showError('Failed to process request.'.tr);
       throw Exception(response.error);
     }
@@ -76,7 +77,7 @@ class SupabaseService implements DBService {
   Future<List<UserRide>> _getRides(sb.PostgrestFilterBuilder builder) async {
     sb.PostgrestResponse list = await builder.execute();
     developer.log('_getRides() query ${builder.url.query}', name: _logSource);
-    if (list.error != null) {
+    if (list.hasError) {
       developer.log('Result failure', name: _logSource, error: list.error);
     }
     if (list.data == null) return [];
@@ -145,7 +146,7 @@ class SupabaseService implements DBService {
   @override
   Future<sb.PostgrestResponse> submitMessage(Map<String, dynamic> msg) async {
     final response = await _messagesTable.insert(msg).execute();
-    if (response.error != null) {
+    if (response.hasError) {
       Globals().showError('Failed to submit message.'.tr);
       throw Exception(response.error);
     }
@@ -183,7 +184,7 @@ class SupabaseService implements DBService {
       EqDbColumn.eqDate.name: DateTime.now().millisecondsSinceEpoch,
     };
     final response = await _invitationsTable.insert(msg).execute();
-    if (response.error != null) {
+    if (response.hasError) {
       Globals()
           .showError('Failed to submit invitation to $oppId for $rideId.'.tr);
       throw Exception(response.error);
@@ -208,7 +209,7 @@ class SupabaseService implements DBService {
     builder.eq(EqDbColumn.eqRideId.name, rideId);
     final sb.PostgrestResponse list = await builder.execute();
     developer.log('getMessages() query ${builder.url.query}', name: _logSource);
-    if (list.error != null) {
+    if (list.hasError) {
       developer.log('Result failure', name: _logSource, error: list.error);
     }
     if (list.data == null) return [];
@@ -222,7 +223,7 @@ class SupabaseService implements DBService {
 
     final sb.PostgrestResponse list = await builder.execute();
     developer.log('getUser() query ${builder.url.query}', name: _logSource);
-    if (list.error != null) {
+    if (list.hasError) {
       developer.log('Result failure', name: _logSource, error: list.error);
     }
     if (list.data == null) throw Exception('User not found');
@@ -237,7 +238,7 @@ class SupabaseService implements DBService {
         .update({EqDbColumn.eqDriverRideId.name: driverRideId})
         .eq(EqDbColumn.eqUserId.name, userId)
         .execute();
-    if (response.error != null) {
+    if (response.hasError) {
       Globals().showError('Failed to update passenger ride.'.tr);
       throw Exception(response.error);
     }
@@ -253,7 +254,7 @@ class SupabaseService implements DBService {
         .execute();
     developer.log('submitLocation() $location');
 
-    if (response.error != null) {
+    if (response.hasError) {
       Globals().showError('Failed to process request.'.tr);
       throw Exception(response.error);
     }
@@ -321,7 +322,7 @@ class SupabaseService implements DBService {
         .update({EqDbColumn.eqDriverRideId.name: 0})
         .eq(EqDbColumn.eqDriverRideId.name, driverRideId)
         .execute();
-    if (response.error != null) {
+    if (response.hasError && response.status != null && response.status! != HttpStatus.notFound) {
       Globals().showError('Failed to reset passenger rides.'.tr);
       throw Exception(response.error);
     }
