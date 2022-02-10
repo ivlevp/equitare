@@ -25,6 +25,7 @@ class MapService {
 
   static const _homeMarker = 'home';
   static const _target = 'target';
+  static const _notFound = 'notFound';
   static const maxRadius = 25000.0;
   static const minRadius = 275.0;
   //late ClusterManager _clusterManager;
@@ -80,12 +81,16 @@ class MapService {
         markerId: const MarkerId(_homeMarker),
         position: pos,
         anchor: const Offset(0.5, 0.5),
-        icon: await (isDriver ? driverBitmapDescriptor : passengerBitmapDescriptor)));
+        icon: await (isDriver
+            ? driverBitmapDescriptor
+            : passengerBitmapDescriptor)));
   }
 
-  Future<void> addDriverMarkers(List<LatLng> pos) async => addUserMarkers(pos, EqUserType.driver);
+  Future<void> addDriverMarkers(List<LatLng> pos) async =>
+      addUserMarkers(pos, EqUserType.driver);
 
-  Future<void> addPassengerMarkers(List<LatLng> pos) async => addUserMarkers(pos, EqUserType.passenger);
+  Future<void> addPassengerMarkers(List<LatLng> pos) async =>
+      addUserMarkers(pos, EqUserType.passenger);
 
   Future<void> addUserMarkers(List<LatLng> pos, EqUserType type) async {
     final prefix = type == EqUserType.passenger ? 'passenger' : 'driver';
@@ -96,7 +101,9 @@ class MapService {
           markerId: MarkerId('$prefix$i'),
           position: pos[i],
           anchor: const Offset(0.5, 0.5),
-          icon: await (type == EqUserType.driver ? driverBitmapDescriptor : passengerBitmapDescriptor)));
+          icon: await (type == EqUserType.driver
+              ? driverBitmapDescriptor
+              : passengerBitmapDescriptor)));
     }
   }
 
@@ -126,6 +133,17 @@ class MapService {
         geodesic: false,
         color: RandomColor().randomColor(colorBrightness: ColorBrightness.dark),
         points: GeoMath.buildQuadraticBezier(start, end)));
+  }
+
+  void setCircleNotFound(LatLng center, double radius) {
+    circles.removeWhere((element) => element.circleId.value == _notFound);
+    circles.add(Circle(
+        circleId: const CircleId(_notFound),
+        fillColor: Colors.red.withOpacity(0.2),
+        strokeWidth: 1,
+        strokeColor: Colors.red,
+        radius: radius,
+        center: center));
   }
 
   void addRide(

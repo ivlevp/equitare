@@ -501,14 +501,16 @@ class ApplicationBloc with ChangeNotifier {
   void onShowOthersRides() async {
     Globals().setLoading(true);
     notifyListeners();
+    LatLng latLng = currentLatLng;
     mapService.clearAll();
-    var placeWidth = await getViewportWidth() / 3;
-    if (placeWidth > 10000) placeWidth = 10000;
-    List<UserRide> close = await _rideBloc.getOthersRides(currentLatLng, placeWidth);
+    var radius = await getViewportWidth() / 3;
+    if (radius > 10000) radius = 10000;
+    List<UserRide> close = await _rideBloc.getOthersRides(latLng, radius);
     if (close.isEmpty) {
+      mapService.setCircleNotFound(latLng, radius);
       if (!Get.isSnackbarOpen) {
         final user = Globals().user.isDriver ? 'passengers'.tr : 'drivers'.tr;
-        Get.snackbar('Hint'.tr, 'In %s meters there are no %s.'.trArgs([placeWidth.toStringAsFixed(0), user]),
+        Get.snackbar('Hint'.tr, 'In %s meters there are no %s.'.trArgs([radius.toStringAsFixed(0), user]),
             icon: const Icon(Icons.info_outline, color: Colors.greenAccent),
             duration: const Duration(seconds: 3),
             snackPosition: SnackPosition.BOTTOM);
