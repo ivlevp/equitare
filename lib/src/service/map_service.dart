@@ -2,6 +2,7 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:equitare/src/models/map_place.dart';
+import 'package:equitare/src/models/user.dart';
 import 'package:equitare/src/service/geo_math.dart';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -23,7 +24,7 @@ class MapService {
   void onCameraIdle() {}
 
   static const _homeMarker = 'home';
-  static const _driverMarker = 'driver';
+  static const _target = 'target';
   static const maxRadius = 25000.0;
   static const minRadius = 275.0;
   //late ClusterManager _clusterManager;
@@ -50,6 +51,7 @@ class MapService {
     markers.removeWhere((element) => element.markerId.value != _homeMarker);
     polylines.clear();
     polygons.clear();
+    circles.removeWhere((element) => element.circleId.value != _target);
   }
 
   void clearTargetSelection() {
@@ -58,17 +60,17 @@ class MapService {
   }
 
   void placeTargetCircle(LatLng point, {double radius = minRadius}) {
-    //assert(canPlaceTargetCircle);
+    clearAll();
+    circles.clear();
     if (radius > maxRadius) radius = maxRadius;
     targetCircle = Circle(
-        circleId: const CircleId('target'),
+        circleId: const CircleId(_target),
         fillColor: Colors.blue.withOpacity(0.3),
         strokeWidth: 1,
         strokeColor: Colors.blue,
         radius: radius,
         center: point,
         zIndex: 100);
-    circles.clear();
     circles.add(targetCircle!);
   }
 
@@ -81,24 +83,20 @@ class MapService {
         icon: await (isDriver ? driverBitmapDescriptor : passengerBitmapDescriptor)));
   }
 
-  Future<void> addDriverMarker(LatLng pos) async {
-    markers.removeWhere((element) => element.markerId.value == _driverMarker);
-    markers.add(Marker(
-        markerId: const MarkerId(_driverMarker),
-        position: pos,
-        anchor: const Offset(0.5, 0.5),
-        icon: await driverBitmapDescriptor));
-  }
+  Future<void> addDriverMarkers(List<LatLng> pos) async => addUserMarkers(pos, EqUserType.driver);
 
-  Future<void> addPassengerMarkers(List<LatLng> pos) async {
+  Future<void> addPassengerMarkers(List<LatLng> pos) async => addUserMarkers(pos, EqUserType.passenger);
+
+  Future<void> addUserMarkers(List<LatLng> pos, EqUserType type) async {
+    final prefix = type == EqUserType.passenger ? 'passenger' : 'driver';
     markers.removeWhere(
-        (element) => element.markerId.value.matchAsPrefix('passenger') != null);
+        (element) => element.markerId.value.matchAsPrefix(prefix) != null);
     for (int i = 0; i < pos.length; ++i) {
       markers.add(Marker(
-          markerId: MarkerId('passenger$i'),
+          markerId: MarkerId('$prefix$i'),
           position: pos[i],
           anchor: const Offset(0.5, 0.5),
-          icon: await passengerBitmapDescriptor));
+          icon: await (type == EqUserType.driver ? driverBitmapDescriptor : passengerBitmapDescriptor)));
     }
   }
 
@@ -121,12 +119,12 @@ class MapService {
         strokeWidth: 2));
   }
 
-  void addPolyline(LatLng start, LatLng end) {
+  void addPolyline(int userId, LatLng start, LatLng end) {
     polylines.add(Polyline(
-        polylineId: const PolylineId('ride'),
+        polylineId: PolylineId('ride$userId'),
         width: 2,
         geodesic: false,
-        color: Colors.red,
+        color: RandomColor().randomColor(colorBrightness: ColorBrightness.dark),
         points: GeoMath.buildQuadraticBezier(start, end)));
   }
 
@@ -143,7 +141,7 @@ class MapService {
     polylines.add(Polyline(
         polylineId: PolylineId('ride$userId'),
         width: 2,
-        geodesic: true,
+        geodesic: false,
         color: RandomColor().randomColor(colorBrightness: ColorBrightness.dark),
         points: GeoMath.buildQuadraticBezier(start, stop)));
 

@@ -20,7 +20,7 @@ abstract class DBService {
   Future<void> deleteUserRides(int userId);
   Future<int> submitRide(UserRide ride);
   Future<List<UserRide>> getRides(EqUserType userType,
-      {List<String>? geoHashes, int limit = 20});
+      {List<String>? geoHashes, bool toGeohash = true, int limit = 20});
   Future<List<UserRide>> getUserRides(int userId);
   Future<UserRide> getUserRide(int rideId);
   Future<List<UserRide>> getPassengersForRide(int rideId);

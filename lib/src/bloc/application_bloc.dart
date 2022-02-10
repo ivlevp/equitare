@@ -46,7 +46,7 @@ class ApplicationBloc with ChangeNotifier {
   final _geolocatorService = GeolocatorService();
   final StreamController<Location> currentLocation;
   final Completer<GoogleMapController> _mapController =
-      Completer<GoogleMapController>();
+  Completer<GoogleMapController>();
   final MapService mapService = MapService();
   final StreamController<Place> _selectedPlaceStream;
   final WeatherService weather = WeatherService();
@@ -56,6 +56,7 @@ class ApplicationBloc with ChangeNotifier {
   bool passenger = true;
   bool showDeleteRideButton = false;
   bool showAddRideButton = false;
+  bool get showOthersButton => !(showAddRideButton || showDeleteRideButton);
   String debugData = '';
   static const _showHints = false;
   static const zoomHome = 15.5;
@@ -63,17 +64,22 @@ class ApplicationBloc with ChangeNotifier {
   bool hasShownGotoPlaceHint = false;
   var _volumeLevel = 0.0;
   int bottomNavIndex = 0;
+
   void setBottomIndex(int i) {
     bottomNavIndex = i;
     notifyListeners();
   }
 
   VoidCallback? _afterCameraMove;
+
   bool get canPlaceTargetCircle => mapService.markers.length == 1;
+
   String get _logSource => runtimeType.toString();
-  LatLng get currentLatLng => currentLocationValue!.isEmpty
-      ? const LatLng(0.0, 0.0)
-      : GeoMath.latLng(currentLocationValue!);
+
+  LatLng get currentLatLng =>
+      currentLocationValue!.isEmpty
+          ? const LatLng(0.0, 0.0)
+          : GeoMath.latLng(currentLocationValue!);
 
   void _setCurrentPosition() async {
     try {
@@ -86,7 +92,8 @@ class ApplicationBloc with ChangeNotifier {
     } on Exception catch (_) {
       currentLocation.sink.add(Location.empty());
     }
-    _geolocatorService.subscribeLocationChange(currentLocation.sink, Globals().user.isDriver ? 60 : 180);
+    _geolocatorService.subscribeLocationChange(
+        currentLocation.sink, Globals().user.isDriver ? 60 : 180);
 
     notifyListeners();
   }
@@ -134,9 +141,10 @@ class ApplicationBloc with ChangeNotifier {
       _clearAll();
       notifyListeners();
     }
-    _mapController.future.then((value) => value.animateCamera(
-        CameraUpdate.newCameraPosition(
-            CameraPosition(target: currentLatLng, zoom: zoomHome))));
+    _mapController.future.then((value) =>
+        value.animateCamera(
+            CameraUpdate.newCameraPosition(
+                CameraPosition(target: currentLatLng, zoom: zoomHome))));
   }
 
   void onMapCreated(GoogleMapController controller) {
@@ -158,7 +166,7 @@ class ApplicationBloc with ChangeNotifier {
 
   void submitRide() async {
     Globals().userRide!.id =
-        await Globals().dbService.setPassengerRide(Globals().userRide!);
+    await Globals().dbService.setPassengerRide(Globals().userRide!);
     _onUserRide(Globals().userRide!);
     _rideBloc.onUserRideSubmitted(Globals().userRide!);
   }
@@ -170,10 +178,11 @@ class ApplicationBloc with ChangeNotifier {
     mapService.clearAll();
     mapService.addHomeMarker(currentLatLng, Globals().user.isDriver);
     mapService.addTargetMarker(mapService.targetCircle!.center);
-    mapService.addPolyline(currentLatLng, mapService.targetCircle!.center);
+    mapService.addPolyline(ride.userId, currentLatLng, mapService.targetCircle!.center);
 
-    _mapController.future.then((value) => value.animateCamera(
-        CameraUpdate.newLatLngBounds(mapService.boundFromMarkers(), 100)));
+    _mapController.future.then((value) =>
+        value.animateCamera(
+            CameraUpdate.newLatLngBounds(mapService.boundFromMarkers(), 100)));
 
     if (_showHints) {
       Get.snackbar('Info'.tr, 'Your ride request has been submitted.'.tr,
@@ -198,7 +207,7 @@ class ApplicationBloc with ChangeNotifier {
     }
 
     //if (canPlaceTargetCircle)
-    {
+        {
       _afterCameraMove = await _recreateTargetCircle(target: point);
     }
 /*
@@ -250,10 +259,10 @@ class ApplicationBloc with ChangeNotifier {
     var center = target ??
         LatLng(
             (visibleRegion.northeast.latitude +
-                    visibleRegion.southwest.latitude) /
+                visibleRegion.southwest.latitude) /
                 2.0,
             (visibleRegion.northeast.longitude +
-                    visibleRegion.southwest.longitude) /
+                visibleRegion.southwest.longitude) /
                 2.0);
 
     var radius = width / 3;
@@ -408,25 +417,29 @@ class ApplicationBloc with ChangeNotifier {
           ride.userId, ride.start, ride.finish, ride.endRadius, ride.price);
     }
     if (bounds.isNotEmpty) {
-      _mapController.future.then((value) => value.animateCamera(
-          CameraUpdate.newLatLngBounds(
-              GeoMath.boundsFromLatLngList(bounds), 100)));
+      _mapController.future.then((value) =>
+          value.animateCamera(
+              CameraUpdate.newLatLngBounds(
+                  GeoMath.boundsFromLatLngList(bounds), 100)));
       showDeleteRideButton = true;
     }
     Globals().setLoading(false);
     notifyListeners();
   }
 
-  UserRide buildRide({int? fromTime, int? toTime, double? price}) => UserRide(
-      start: currentLatLng,
-      finish: mapService.targetCircle!.center,
-      userId: Globals().user.id,
-      userType: Globals().user.type.index,
-      endRadius: mapService.targetCircle!.radius.round(),
-      date: DateTime.now().millisecondsSinceEpoch,
-      fromTime: fromTime ?? Globals().userRide!.fromTime,
-      toTime: toTime ?? Globals().userRide!.toTime,
-      price: price ?? Globals().userRide!.price);
+  UserRide buildRide({int? fromTime, int? toTime, double? price}) =>
+      UserRide(
+          start: currentLatLng,
+          finish: mapService.targetCircle!.center,
+          userId: Globals().user.id,
+          userType: Globals().user.type.index,
+          endRadius: mapService.targetCircle!.radius.round(),
+          date: DateTime
+              .now()
+              .millisecondsSinceEpoch,
+          fromTime: fromTime ?? Globals().userRide!.fromTime,
+          toTime: toTime ?? Globals().userRide!.toTime,
+          price: price ?? Globals().userRide!.price);
 
   void onAddRide() {
     Get.defaultDialog(
@@ -458,7 +471,8 @@ class ApplicationBloc with ChangeNotifier {
     String text = 'Your ride will be deleted.'.tr;
     if (Globals().userRide!.userId != Globals().user.id) {
       User driver = await Globals().getUser(Globals().userRide!.userId);
-      text = 'You will be removed from ride scheduled by driver %s.'.trArgs([driver.name]);
+      text = 'You will be removed from ride scheduled by driver %s.'.trArgs(
+          [driver.name]);
     }
     Get.defaultDialog(
       title: 'Confirmation'.tr,
@@ -472,6 +486,32 @@ class ApplicationBloc with ChangeNotifier {
       },
       onCancel: Get.back,
     );
+  }
+
+  void onShowOthersRides() async {
+    Globals().setLoading(true);
+    notifyListeners();
+    mapService.clearAll();
+    List<UserRide> close = await _rideBloc.getOthersRides(currentLatLng);
+
+    void addRide(UserRide ride) {
+      mapService.circles.add(Circle(
+          circleId: CircleId('userTo${ride.userId}'),
+          fillColor: Colors.green.withOpacity(0.2),
+          strokeWidth: 1,
+          strokeColor: Colors.green,
+          center: ride.finish,
+          radius: ride.endRadius.toDouble()));
+      mapService.addPolyline(ride.userId, ride.start, ride.finish);
+    }
+
+    for (var ride in close) {
+      addRide(ride);
+    }
+    mapService.addUserMarkers(close.map((e) => e.start).toList(), Globals().user.isDriver ? EqUserType.passenger : EqUserType.driver);
+    if (Globals().userRide != null) addRide(Globals().userRide!);
+    Globals().setLoading(false);
+    notifyListeners();
   }
 
   void onResetUserData(int userId) {
@@ -496,7 +536,7 @@ class ApplicationBloc with ChangeNotifier {
       final driverGeohash =
           await Globals().dbService.getUserLocation(Globals().userRide!.userId);
       mapService
-          .addDriverMarker(GeoMath.fromGeohash(driverGeohash.fromGeohash));
+          .addDriverMarkers([GeoMath.fromGeohash(driverGeohash.fromGeohash)]);
     }
     if (Globals().user.isDriver && Globals().userRide != null) {
       final passengers = await Globals()

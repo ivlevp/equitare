@@ -11,7 +11,7 @@ class BackendlessRestService implements DBService {
 
   @override
   Future<List<UserRide>> getRides(EqUserType userType,
-      {List<String>? geoHashes, int? limit}) async {
+      {List<String>? geoHashes, bool toGeohash = true, int? limit}) async {
     final queryParameters = {
       'pageSize': '100',
       'where': 'eqToGeohash like \'ucftzx%\''

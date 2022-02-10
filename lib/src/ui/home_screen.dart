@@ -1,6 +1,7 @@
 import 'package:badges/badges.dart';
 import 'package:equitare/src/bloc/application_bloc.dart';
 import 'package:equitare/src/bloc/chat_bloc.dart';
+import 'package:equitare/src/service/globals.dart';
 import 'package:equitare/src/ui/eq_chat.dart';
 import 'package:equitare/src/ui/map.dart';
 import 'package:equitare/src/ui/search_bar.dart';
@@ -69,6 +70,15 @@ class HomeScreen extends StatelessWidget {
             ),
       floatingActionButton:
           Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+        if (appBloc.showOthersButton)
+          FloatingActionButton(
+            backgroundColor: Colors.green,
+            child: Icon(Globals().user.isPassenger
+                ? Icons.directions_car
+                : Icons.emoji_people),
+            onPressed: appBloc.onShowOthersRides,
+            heroTag: null,
+          ),
         if (appBloc.showAddRideButton)
           FloatingActionButton(
             child: const Icon(Icons.check_outlined),

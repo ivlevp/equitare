@@ -62,12 +62,13 @@ class SupabaseService implements DBService {
 
   @override
   Future<List<UserRide>> getRides(EqUserType userType,
-      {List<String>? geoHashes, int limit = 20}) async {
+      {List<String>? geoHashes, bool toGeohash = true, int limit = 20}) async {
     final builder = _rideTable.select();
     builder.eq(EqDbColumn.eqUserType.name, userType.index).limit(limit);
+    String column =
+        toGeohash ? EqDbColumn.eqToGeohash.name : EqDbColumn.eqFromGeohash.name;
     if (geoHashes != null) {
-      String or =
-          '${EqDbColumn.eqToGeohash.name}.like.${geoHashes.join('%,${EqDbColumn.eqToGeohash.name}.like.')}%';
+      String or = '$column.like.${geoHashes.join('%,$column.like.')}%';
       builder.or(or);
     }
 
@@ -322,10 +323,11 @@ class SupabaseService implements DBService {
         .update({EqDbColumn.eqDriverRideId.name: 0})
         .eq(EqDbColumn.eqDriverRideId.name, driverRideId)
         .execute();
-    if (response.hasError && response.status != null && response.status! != HttpStatus.notFound) {
+    if (response.hasError &&
+        response.status != null &&
+        response.status! != HttpStatus.notFound) {
       Globals().showError('Failed to reset passenger rides.'.tr);
       throw Exception(response.error);
     }
   }
-
 }

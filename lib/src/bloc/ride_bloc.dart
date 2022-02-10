@@ -8,6 +8,7 @@ import 'package:equitare/src/service/geo_math.dart';
 import 'package:equitare/src/service/globals.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get_utils/src/extensions/internacionalization.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:intl/intl.dart';
 
 class RideBloc {
@@ -60,18 +61,19 @@ class RideBloc {
   Future<void> onDeleteRide() async {
     if (Globals().userRide == null) return;
     if (Globals().user.isDriver) {
-      _submitMessage(Globals().user.id, Globals().userRide!.id, 'Sorry, the ride is cancelled.'.tr);
-      await Globals().dbService.resetPassengerRidesForDriver(Globals().userRide!.id);
+      _submitMessage(Globals().user.id, Globals().userRide!.id,
+          'Sorry, the ride is cancelled.'.tr);
+      await Globals()
+          .dbService
+          .resetPassengerRidesForDriver(Globals().userRide!.id);
       await Globals().dbService.deleteUserRides(Globals().user.id);
-    }
-    else {
+    } else {
       if (Globals().user.id != Globals().userRide!.userId) {
         final driverRideId = Globals().userRide!.id;
         _submitSystemMessage(driverRideId,
             'Passenger %s has left the ride.'.trArgs([Globals().user.name]));
         await Globals().dbService.updatePassengerRide(Globals().user.id, 0);
-      }
-      else {
+      } else {
         await Globals().dbService.deleteUserRides(Globals().user.id);
       }
     }
@@ -90,10 +92,14 @@ class RideBloc {
     developer.log('Sending system message for new ride ${ride.id}',
         name: _logSource);
 
-    String message =
-    Globals().user.isPassenger ?
-        'Запланирована поездка пассажира ${Globals().user.name}.' 'Выезд сегодня с $start по $end по цене ${ride.price.toStringAsFixed(0)} р.'
-    : 'Детали поездки водителя ${Globals().user.name}:' '\n' 'Выезд сегодня с $start по $end' '\n' 'Цена ${ride.price.toStringAsFixed(0)} р.';
+    String message = Globals().user.isPassenger
+        ? 'Запланирована поездка пассажира ${Globals().user.name}.'
+            'Выезд сегодня с $start по $end по цене ${ride.price.toStringAsFixed(0)} р.'
+        : 'Детали поездки водителя ${Globals().user.name}:'
+            '\n'
+            'Выезд сегодня с $start по $end'
+            '\n'
+            'Цена ${ride.price.toStringAsFixed(0)} р.';
     _submitSystemMessage(ride.id, message);
   }
 
@@ -164,9 +170,7 @@ class RideBloc {
   void _onInvitationFromDriver(User driver, int rideId, int dbId) async {
     //Global now: await Globals().dbService.subscribeChat(rideId, onNewMessage);
     try {
-      await Globals()
-          .dbService
-          .updatePassengerRide(Globals().user.id, rideId);
+      await Globals().dbService.updatePassengerRide(Globals().user.id, rideId);
       await Globals().dbService.deleteInvitation(dbId);
       final ride = await Globals().dbService.getUserRide(rideId);
       Globals().userRide = ride;
@@ -223,7 +227,9 @@ class RideBloc {
     try {
       Globals().dbService.submitInvitation(
           notification.ownerId, Globals().userRide!.id, Globals().userRide!.id);
-      if (notification.dbId != null) Globals().dbService.deleteInvitation(notification.dbId!);
+      if (notification.dbId != null) {
+        Globals().dbService.deleteInvitation(notification.dbId!);
+      }
     } on Exception catch (e) {
       developer.log('Failed to submit invitation', name: _logSource, error: e);
     }
@@ -231,8 +237,11 @@ class RideBloc {
   }
 
   void _cancelPassengerRequest(EqChatNotification notification) {
-    if (notification.dbId != null) Globals().dbService.deleteInvitation(notification.dbId!);
-    _submitMessage(Globals().user.id, notification.rideId, 'Sorry, the ride is cancelled.'.tr);
+    if (notification.dbId != null) {
+      Globals().dbService.deleteInvitation(notification.dbId!);
+    }
+    _submitMessage(Globals().user.id, notification.rideId,
+        'Sorry, the ride is cancelled.'.tr);
     _canSendDeferred = true;
     _sendDeferredIfNeeded();
   }
@@ -242,11 +251,11 @@ class RideBloc {
     _canSendDeferred = true;
     _chatNotifications.add(EqChatNotification(NotificationType.clear));
     if (Globals().userRide != null) {
-
       _chatNotifications.add(EqChatNotification(NotificationType.loadMessages,
           ride: Globals().userRide));
 
-      final invitations = await Globals().dbService.getInvitations(Globals().user.id);
+      final invitations =
+          await Globals().dbService.getInvitations(Globals().user.id);
       for (var i in invitations) {
         try {
           await Globals().dbService.getUserRide(i.rideIdOrig);
@@ -272,5 +281,14 @@ class RideBloc {
       EqDbColumn.eqRideId.name: rideId
     };
     await Globals().dbService.submitMessage(msg);
+  }
+
+  Future<List<UserRide>> getOthersRides(LatLng currentLocation) async {
+    List<String> result = GeoMath.buildTargetBounds(currentLocation, 1000);
+    return await Globals().dbService.getRides(
+        Globals().user.isPassenger ? EqUserType.driver : EqUserType.passenger,
+        geoHashes: result,
+        toGeohash: false,
+        limit: 40);
   }
 }
