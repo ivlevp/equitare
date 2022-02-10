@@ -283,8 +283,8 @@ class RideBloc {
     await Globals().dbService.submitMessage(msg);
   }
 
-  Future<List<UserRide>> getOthersRides(LatLng currentLocation) async {
-    List<String> result = GeoMath.buildTargetBounds(currentLocation, 1000);
+  Future<List<UserRide>> getOthersRides(LatLng currentLocation, double radius) async {
+    List<String> result = GeoMath.buildTargetBounds(currentLocation, radius);
     return await Globals().dbService.getRides(
         Globals().user.isPassenger ? EqUserType.driver : EqUserType.passenger,
         geoHashes: result,

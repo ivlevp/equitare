@@ -242,6 +242,16 @@ class ApplicationBloc with ChangeNotifier {
     mapService.onCameraIdle();
   }
 
+  Future<double> getViewportWidth() async {
+    final GoogleMapController controller = await _mapController.future;
+    final visibleRegion = await controller.getVisibleRegion();
+    return GeoMath.distance(
+        visibleRegion.northeast.latitude,
+        visibleRegion.northeast.longitude,
+        visibleRegion.northeast.latitude,
+        visibleRegion.southwest.longitude);
+  }
+
   Future<VoidCallback?> _recreateTargetCircle({LatLng? target}) async {
     developer.log('_recreateTargetCircle $target', name: _logSource);
     if (Globals().userRide != null) return null;
@@ -492,7 +502,21 @@ class ApplicationBloc with ChangeNotifier {
     Globals().setLoading(true);
     notifyListeners();
     mapService.clearAll();
-    List<UserRide> close = await _rideBloc.getOthersRides(currentLatLng);
+    var placeWidth = await getViewportWidth() / 3;
+    if (placeWidth > 10000) placeWidth = 10000;
+    List<UserRide> close = await _rideBloc.getOthersRides(currentLatLng, placeWidth);
+    if (close.isEmpty) {
+      if (!Get.isSnackbarOpen) {
+        final user = Globals().user.isDriver ? 'passengers'.tr : 'drivers'.tr;
+        Get.snackbar('Hint'.tr, 'In %s meters there are no %s.'.trArgs([placeWidth.toStringAsFixed(0), user]),
+            icon: const Icon(Icons.info_outline, color: Colors.greenAccent),
+            duration: const Duration(seconds: 3),
+            snackPosition: SnackPosition.BOTTOM);
+      }
+      Globals().setLoading(false);
+      notifyListeners();
+      return;
+    }
 
     void addRide(UserRide ride) {
       mapService.circles.add(Circle(

@@ -26,6 +26,8 @@ class EqTranslations extends Translations {
           'Hide': 'Скрыть',
           'System': 'Система',
           'Driver': 'Водитель',
+          'drivers': 'водителей',
+          'passengers': 'пассажиров',
           'Invite has been sent.': 'Приглашение отправлено.',
           'Request has been sent.': 'Запрос отправлен.',
           'Your ride will be deleted.': 'Ваша поездка будет удалена.',
@@ -33,6 +35,7 @@ class EqTranslations extends Translations {
           'Received invitation from driver %s. Track driver position on a map.': 'Получено приглашение от водителя %s. Отслеживайте позицию водителя на карте.',
           'Passenger %s has joined the ride.': 'Пассажир %s присоединился к поездке.',
           'Passenger %s has left the ride.': 'Пассажир %s отказался от поездки.',
+          'In %s meters there are no %s.': 'В радиусе %sм нет %s.',
           'No rides has been scheduled.': 'Нет запланированных поездок.',
           'Your ride request has been submitted.':
               'Ваш запрос на поездку принят.',
