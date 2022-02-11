@@ -101,6 +101,7 @@ class MapService {
           markerId: MarkerId('$prefix$i'),
           position: pos[i],
           anchor: const Offset(0.5, 0.5),
+          zIndex: 1,
           icon: await (type == EqUserType.driver
               ? driverBitmapDescriptor
               : passengerBitmapDescriptor)));
@@ -131,7 +132,7 @@ class MapService {
         polylineId: PolylineId('ride$userId'),
         width: 2,
         geodesic: false,
-        color: RandomColor().randomColor(colorBrightness: ColorBrightness.dark),
+        color: RandomColor().randomColor(colorBrightness: ColorBrightness.primary),
         points: GeoMath.buildQuadraticBezier(start, end)));
   }
 

@@ -26,6 +26,7 @@ abstract class DBService {
   Future<List<UserRide>> getPassengersForRide(int rideId);
 
   Future<User> getUser(int userId);
+  Future<List<User>> getUsers();
 
   Future<List<Message>> getMessages(int rideId);
 

@@ -434,31 +434,26 @@ class ApplicationBloc with ChangeNotifier {
     notifyListeners();
   }
 
-  UserRide buildRide({int? fromTime, int? toTime, double? price}) => UserRide(
-      start: currentLatLng,
-      finish: mapService.targetCircle!.center,
-      userId: Globals().user.id,
-      userType: Globals().user.type.index,
-      endRadius: mapService.targetCircle!.radius.round(),
-      date: DateTime.now().millisecondsSinceEpoch,
-      fromTime: fromTime ?? Globals().userRide!.fromTime,
-      toTime: toTime ?? Globals().userRide!.toTime,
-      price: price ?? Globals().userRide!.price);
-
   void onAddRide() {
+    final rideDetails = RideDetails(
+        start: currentLatLng,
+        finish: mapService.targetCircle!.center,
+        userId: Globals().user.id,
+        userType: Globals().user.type.index,
+        endRadius: mapService.targetCircle!.radius.round());
     Get.defaultDialog(
         title: 'Ride details'.tr,
         textConfirm: 'Submit'.tr,
         textCancel: 'Cancel'.tr,
-        content: RideDetails(this),
+        content: rideDetails,
         radius: 10,
         barrierDismissible: false,
         onCancel: () {
-          Globals().userRide = null;
-          onDeleteRide();
           Get.back();
+          onDeleteRide();
         },
         onConfirm: () {
+          Globals().userRide = rideDetails.model.userRide;
           showAddRideButton = false;
           Globals().setLoading(true);
           Get.back();

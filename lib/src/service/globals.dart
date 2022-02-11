@@ -39,8 +39,9 @@ class Globals {
   User getUser(int userId) => _users[userId]!;
 
   void _loadUsers() async {
-    for (var u in EqUser.values) {
-      _users[u.index] = await _dbService.getUser(u.index);
+    final l = await _dbService.getUsers();
+    for (var e in l) {
+      _users[e.id] = e;
     }
   }
 

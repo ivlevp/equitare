@@ -329,4 +329,14 @@ class SupabaseService implements DBService {
       throw Exception(response.error);
     }
   }
+
+  @override
+  Future<List<User>> getUsers() async {
+    final builder = _userTable.select();
+
+    final sb.PostgrestResponse list = await builder.execute();
+    if (list.data == null) throw Exception('User not found');
+
+    return list.data.map<User>((e) => User.fromJson(e!)).toList();
+  }
 }

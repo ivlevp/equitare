@@ -72,7 +72,7 @@ class HomeScreen extends StatelessWidget {
           Column(mainAxisAlignment: MainAxisAlignment.end, children: [
         if (appBloc.showOthersButton)
           FloatingActionButton(
-            backgroundColor: Colors.green,
+            backgroundColor: Colors.grey,
             child: Icon(Globals().user.isPassenger
                 ? Icons.directions_car
                 : Icons.emoji_people),

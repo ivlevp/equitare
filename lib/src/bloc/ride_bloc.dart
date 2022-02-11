@@ -11,7 +11,7 @@ import 'package:get/get_utils/src/extensions/internacionalization.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:intl/intl.dart';
 
-class RideBloc {
+class RideBloc extends ChangeNotifier {
   RideBloc(this._chatNotifications) {
     Globals().dbService.subscribeChatGlobal(-1, _onDbNewMessage);
     Globals().dbService.subscribeInvitationGlobal(-1, _onDbNewInvitation);
@@ -60,16 +60,18 @@ class RideBloc {
 
   Future<void> onDeleteRide() async {
     if (Globals().userRide == null) return;
+    final oldRide = Globals().userRide!;
+    Globals().userRide = null;
     if (Globals().user.isDriver) {
-      _submitMessage(Globals().user.id, Globals().userRide!.id,
+      _submitMessage(Globals().user.id, oldRide.id,
           'Sorry, the ride is cancelled.'.tr);
       await Globals()
           .dbService
-          .resetPassengerRidesForDriver(Globals().userRide!.id);
+          .resetPassengerRidesForDriver(oldRide.id);
       await Globals().dbService.deleteUserRides(Globals().user.id);
     } else {
-      if (Globals().user.id != Globals().userRide!.userId) {
-        final driverRideId = Globals().userRide!.id;
+      if (Globals().user.id != oldRide.userId) {
+        final driverRideId = oldRide.id;
         _submitSystemMessage(driverRideId,
             'Passenger %s has left the ride.'.trArgs([Globals().user.name]));
         await Globals().dbService.updatePassengerRide(Globals().user.id, 0);
@@ -77,7 +79,6 @@ class RideBloc {
         await Globals().dbService.deleteUserRides(Globals().user.id);
       }
     }
-    Globals().userRide = null;
     _chatNotifications.add(EqChatNotification(NotificationType.clear));
   }
 

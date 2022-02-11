@@ -20,6 +20,8 @@ void main() async {
       rootWidget: App(),
       debugConfig: debugOptions,
       releaseConfig: debugOptions);
+
+  //runApp(App());
 }
 
 class GithubEmailHandler extends EmailManualHandler {
