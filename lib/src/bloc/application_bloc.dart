@@ -46,7 +46,7 @@ class ApplicationBloc with ChangeNotifier {
   final _geolocatorService = GeolocatorService();
   final StreamController<Location> currentLocation;
   final Completer<GoogleMapController> _mapController =
-  Completer<GoogleMapController>();
+      Completer<GoogleMapController>();
   final MapService mapService = MapService();
   final StreamController<Place> _selectedPlaceStream;
   final WeatherService weather = WeatherService();
@@ -76,10 +76,9 @@ class ApplicationBloc with ChangeNotifier {
 
   String get _logSource => runtimeType.toString();
 
-  LatLng get currentLatLng =>
-      currentLocationValue!.isEmpty
-          ? const LatLng(0.0, 0.0)
-          : GeoMath.latLng(currentLocationValue!);
+  LatLng get currentLatLng => currentLocationValue!.isEmpty
+      ? const LatLng(0.0, 0.0)
+      : GeoMath.latLng(currentLocationValue!);
 
   void _setCurrentPosition() async {
     try {
@@ -141,10 +140,9 @@ class ApplicationBloc with ChangeNotifier {
       _clearAll();
       notifyListeners();
     }
-    _mapController.future.then((value) =>
-        value.animateCamera(
-            CameraUpdate.newCameraPosition(
-                CameraPosition(target: currentLatLng, zoom: zoomHome))));
+    _mapController.future.then((value) => value.animateCamera(
+        CameraUpdate.newCameraPosition(
+            CameraPosition(target: currentLatLng, zoom: zoomHome))));
   }
 
   void onMapCreated(GoogleMapController controller) {
@@ -166,7 +164,7 @@ class ApplicationBloc with ChangeNotifier {
 
   void submitRide() async {
     Globals().userRide!.id =
-    await Globals().dbService.setPassengerRide(Globals().userRide!);
+        await Globals().dbService.setPassengerRide(Globals().userRide!);
     _onUserRide(Globals().userRide!);
     _rideBloc.onUserRideSubmitted(Globals().userRide!);
   }
@@ -178,11 +176,11 @@ class ApplicationBloc with ChangeNotifier {
     mapService.clearAll();
     mapService.addHomeMarker(currentLatLng, Globals().user.isDriver);
     mapService.addTargetMarker(mapService.targetCircle!.center);
-    mapService.addPolyline(ride.userId, currentLatLng, mapService.targetCircle!.center);
+    mapService.addPolyline(
+        ride.userId, currentLatLng, mapService.targetCircle!.center);
 
-    _mapController.future.then((value) =>
-        value.animateCamera(
-            CameraUpdate.newLatLngBounds(mapService.boundFromMarkers(), 100)));
+    _mapController.future.then((value) => value.animateCamera(
+        CameraUpdate.newLatLngBounds(mapService.boundFromMarkers(), 100)));
 
     if (_showHints) {
       Get.snackbar('Info'.tr, 'Your ride request has been submitted.'.tr,
@@ -207,7 +205,7 @@ class ApplicationBloc with ChangeNotifier {
     }
 
     //if (canPlaceTargetCircle)
-        {
+    {
       _afterCameraMove = await _recreateTargetCircle(target: point);
     }
 /*
@@ -269,10 +267,10 @@ class ApplicationBloc with ChangeNotifier {
     var center = target ??
         LatLng(
             (visibleRegion.northeast.latitude +
-                visibleRegion.southwest.latitude) /
+                    visibleRegion.southwest.latitude) /
                 2.0,
             (visibleRegion.northeast.longitude +
-                visibleRegion.southwest.longitude) /
+                    visibleRegion.southwest.longitude) /
                 2.0);
 
     var radius = width / 3;
@@ -332,10 +330,10 @@ class ApplicationBloc with ChangeNotifier {
     if (user == null) return;
     Globals().userRide = null;
     Globals().setUser(User(
-        type: user == EqUser.driver ? EqUserType.driver : EqUserType.passenger,
+        type: isDriver(user) ? EqUserType.driver : EqUserType.passenger,
         id: user.index,
         status: EqUserStatus.ok,
-        name: user.name,
+        name: Globals().getUser(user.index).name,
         created: DateTime.now(),
         updated: DateTime.now()));
 
@@ -427,29 +425,25 @@ class ApplicationBloc with ChangeNotifier {
           ride.userId, ride.start, ride.finish, ride.endRadius, ride.price);
     }
     if (bounds.isNotEmpty) {
-      _mapController.future.then((value) =>
-          value.animateCamera(
-              CameraUpdate.newLatLngBounds(
-                  GeoMath.boundsFromLatLngList(bounds), 100)));
+      _mapController.future.then((value) => value.animateCamera(
+          CameraUpdate.newLatLngBounds(
+              GeoMath.boundsFromLatLngList(bounds), 100)));
       showDeleteRideButton = true;
     }
     Globals().setLoading(false);
     notifyListeners();
   }
 
-  UserRide buildRide({int? fromTime, int? toTime, double? price}) =>
-      UserRide(
-          start: currentLatLng,
-          finish: mapService.targetCircle!.center,
-          userId: Globals().user.id,
-          userType: Globals().user.type.index,
-          endRadius: mapService.targetCircle!.radius.round(),
-          date: DateTime
-              .now()
-              .millisecondsSinceEpoch,
-          fromTime: fromTime ?? Globals().userRide!.fromTime,
-          toTime: toTime ?? Globals().userRide!.toTime,
-          price: price ?? Globals().userRide!.price);
+  UserRide buildRide({int? fromTime, int? toTime, double? price}) => UserRide(
+      start: currentLatLng,
+      finish: mapService.targetCircle!.center,
+      userId: Globals().user.id,
+      userType: Globals().user.type.index,
+      endRadius: mapService.targetCircle!.radius.round(),
+      date: DateTime.now().millisecondsSinceEpoch,
+      fromTime: fromTime ?? Globals().userRide!.fromTime,
+      toTime: toTime ?? Globals().userRide!.toTime,
+      price: price ?? Globals().userRide!.price);
 
   void onAddRide() {
     Get.defaultDialog(
@@ -480,9 +474,9 @@ class ApplicationBloc with ChangeNotifier {
     }
     String text = 'Your ride will be deleted.'.tr;
     if (Globals().userRide!.userId != Globals().user.id) {
-      User driver = await Globals().getUser(Globals().userRide!.userId);
-      text = 'You will be removed from ride scheduled by driver %s.'.trArgs(
-          [driver.name]);
+      User driver = Globals().getUser(Globals().userRide!.userId);
+      text = 'You will be removed from ride scheduled by driver %s.'
+          .trArgs([driver.name]);
     }
     Get.defaultDialog(
       title: 'Confirmation'.tr,
@@ -510,7 +504,10 @@ class ApplicationBloc with ChangeNotifier {
       mapService.setCircleNotFound(latLng, radius);
       if (!Get.isSnackbarOpen) {
         final user = Globals().user.isDriver ? 'passengers'.tr : 'drivers'.tr;
-        Get.snackbar('Hint'.tr, 'In %s meters there are no %s.'.trArgs([radius.toStringAsFixed(0), user]),
+        Get.snackbar(
+            'Hint'.tr,
+            'In %s meters there are no %s.'
+                .trArgs([radius.toStringAsFixed(0), user]),
             icon: const Icon(Icons.info_outline, color: Colors.greenAccent),
             duration: const Duration(seconds: 3),
             snackPosition: SnackPosition.BOTTOM);
@@ -534,7 +531,8 @@ class ApplicationBloc with ChangeNotifier {
     for (var ride in close) {
       addRide(ride);
     }
-    mapService.addUserMarkers(close.map((e) => e.start).toList(), Globals().user.isDriver ? EqUserType.passenger : EqUserType.driver);
+    mapService.addUserMarkers(close.map((e) => e.start).toList(),
+        Globals().user.isDriver ? EqUserType.passenger : EqUserType.driver);
     if (Globals().userRide != null) addRide(Globals().userRide!);
     Globals().setLoading(false);
     notifyListeners();

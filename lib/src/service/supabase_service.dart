@@ -158,8 +158,7 @@ class SupabaseService implements DBService {
     for (var user in EqUser.values) {
       final u = User(
           id: user.index,
-          type:
-              user == EqUser.driver ? EqUserType.driver : EqUserType.passenger,
+          type: isDriver(user) ? EqUserType.driver : EqUserType.passenger,
           status: EqUserStatus.ok,
           name: user.name,
           created: DateTime.now(),

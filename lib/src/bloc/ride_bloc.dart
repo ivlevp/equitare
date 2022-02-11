@@ -41,7 +41,7 @@ class RideBloc {
         final end = DateFormat.Hm()
             .format(DateTime.fromMillisecondsSinceEpoch(compatRide.toTime));
 
-        final compatUser = await Globals().getUser(compatRide.userId);
+        final compatUser = Globals().getUser(compatRide.userId);
         final userType =
             compatUser.isPassenger ? 'with passenger'.tr : 'with driver'.tr;
         final String text =
@@ -136,7 +136,7 @@ class RideBloc {
     int rideId = msg[EqDbColumn.eqRideId.name];
     int ownerId = msg[EqDbColumn.eqOwnerId.name];
     int rideIdOrig = msg[EqDbColumn.eqRideIdOrig.name];
-    final compatUser = await Globals().getUser(ownerId);
+    final compatUser = Globals().getUser(ownerId);
     developer.log(
         'Got new invitation from ${compatUser.id} ${compatUser.type.name}',
         name: _logSource);

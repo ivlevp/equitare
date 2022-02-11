@@ -6,7 +6,9 @@ import 'package:get/get.dart';
 
 class Globals {
   factory Globals() => _globals;
-  Globals._internal();
+  Globals._internal() {
+    _loadUsers();
+  }
 
   User get user => _user;
   void setUser(User u) {
@@ -34,13 +36,12 @@ class Globals {
     }
   }
 
-  Future<User> getUser(int userId) async {
-    User? u = _users[userId];
-    if (u != null) return u;
-    u = await _dbService.getUser(userId);
-    if (_users.length > 1000) _users.clear();
-    _users[userId] = u;
-    return u;
+  User getUser(int userId) => _users[userId]!;
+
+  void _loadUsers() async {
+    for (var u in EqUser.values) {
+      _users[u.index] = await _dbService.getUser(u.index);
+    }
   }
 
   bool isPassengerHasDriver() {

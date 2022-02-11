@@ -93,7 +93,7 @@ class ChatBloc extends ChangeNotifier {
 
   static Future<ChatUser> _buildUser(int userId) async {
     if (userId == EqUser.system.index) return _systemUser;
-    User user = await Globals().getUser(userId);
+    User user = Globals().getUser(userId);
     return ChatUser(
       firstName: user.name,
       id: user.id.toString(),

@@ -39,29 +39,27 @@ class Sidebar extends StatelessWidget {
                     ],
                   ),
                   const Divider(),
-                  Container(
-                      padding: const EdgeInsets.only(right: 10),
-                      child: Column(children: [
-                        for (var user in EqUser.values.sublist(1))
-                          Row(children: [
-                            Expanded(
-                                child: RadioListTile<EqUser>(
-                              title: Text(user.name),
-                              visualDensity: const VisualDensity(
-                                  vertical: VisualDensity.minimumDensity),
-                              value: user,
-                              groupValue: EqUser.values[Globals().user.id],
-                              onChanged: appBloc.onSetUser,
-                            )),
-                            SizedBox(
-                                width: 50,
-                                child: TextButton(
-                                    onPressed: () =>
-                                        appBloc.onResetUserData(user.index),
-                                    child: const Icon(Icons.delete,
-                                        color: Colors.red)))
-                          ])
-                      ])),
+                  Expanded(
+                      child: ListView.builder(
+                          itemBuilder: (context, index) => Row(children: [
+                                Expanded(
+                                    child: RadioListTile<EqUser>(
+                                  title: Text(Globals().getUser(index + 1).name),
+                                  visualDensity: const VisualDensity(
+                                      vertical: VisualDensity.minimumDensity),
+                                  value: EqUser.values[index + 1],
+                                  groupValue: EqUser.values[Globals().user.id],
+                                  onChanged: appBloc.onSetUser,
+                                )),
+                                SizedBox(
+                                    width: 50,
+                                    child: TextButton(
+                                        onPressed: () =>
+                                            appBloc.onResetUserData(index + 1),
+                                        child: const Icon(Icons.delete,
+                                            color: Colors.red)))
+                              ]),
+                          itemCount: EqUser.values.length - 1)),
                 ]),
                 const Text('test')
               ])),
