@@ -36,13 +36,22 @@ class MapService {
   final Set<Polyline> polylines = {};
   final driverBitmapDescriptor = MarkerGenerator(100)
       .createBitmapDescriptorFromIconData(
-          Icons.directions_car, Colors.white, Colors.white, Colors.blue);
+      Icons.directions_car, Colors.white, Colors.white, Colors.blue);
+  final driverBitmapDescriptorRed = MarkerGenerator(100)
+      .createBitmapDescriptorFromIconData(
+      Icons.directions_car, Colors.white, Colors.white, const Color.fromRGBO(234, 67, 53, 1.0));
   final passengerBitmapDescriptor = MarkerGenerator(100)
       .createBitmapDescriptorFromIconData(
-          Icons.account_circle, Colors.white, Colors.white, Colors.blue);
+      Icons.account_circle, Colors.white, Colors.white, Colors.blue);
+  final passengerBitmapDescriptorRed = MarkerGenerator(100)
+      .createBitmapDescriptorFromIconData(
+      Icons.account_circle, Colors.white, Colors.white, const Color.fromRGBO(234, 67, 53, 1.0));
   final homeBitmapDescriptor = MarkerGenerator(100)
       .createBitmapDescriptorFromIconData(
-          Icons.place, Colors.blue, Colors.transparent, Colors.transparent);
+      Icons.place, Colors.blue, Colors.transparent, Colors.transparent);
+  final dropBitmapDescriptor = MarkerGenerator(150)
+      .createBitmapDescriptorFromIconData(
+      Icons.pin_drop, Colors.indigo, Colors.transparent, Colors.transparent);
   Circle? targetCircle;
   LatLngBounds boundFromMarkers() =>
       GeoMath.boundsFromLatLngList(markers.map((e) => e.position).toList());
@@ -82,8 +91,8 @@ class MapService {
         position: pos,
         anchor: const Offset(0.5, 0.5),
         icon: await (isDriver
-            ? driverBitmapDescriptor
-            : passengerBitmapDescriptor)));
+            ? driverBitmapDescriptorRed
+            : passengerBitmapDescriptorRed)));
   }
 
   Future<void> addDriverMarkers(List<LatLng> pos) async =>

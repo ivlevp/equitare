@@ -18,6 +18,8 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
+enum OthersRidesAction { show, clear }
+
 class ApplicationBloc with ChangeNotifier {
   ApplicationBloc(this._selectedPlaceStream, this.currentLocation,
       StreamController<EqChatNotification> chatNotifications)
@@ -64,6 +66,7 @@ class ApplicationBloc with ChangeNotifier {
   bool hasShownGotoPlaceHint = false;
   var _volumeLevel = 0.0;
   int bottomNavIndex = 0;
+  OthersRidesAction othersRidesAction = OthersRidesAction.show;
 
   void setBottomIndex(int i) {
     bottomNavIndex = i;
@@ -488,10 +491,16 @@ class ApplicationBloc with ChangeNotifier {
   }
 
   void onShowOthersRides() async {
+    othersRidesAction = othersRidesAction == OthersRidesAction.show ? OthersRidesAction.clear : OthersRidesAction.show;
+    mapService.clearAll();
+    if (othersRidesAction == OthersRidesAction.show) {
+      notifyListeners();
+      return;
+    }
+
     Globals().setLoading(true);
     notifyListeners();
     LatLng latLng = currentLatLng;
-    mapService.clearAll();
     var radius = await getViewportWidth() / 3;
     if (radius > 10000) radius = 10000;
     List<UserRide> close = await _rideBloc.getOthersRides(latLng, radius);
@@ -507,12 +516,15 @@ class ApplicationBloc with ChangeNotifier {
             duration: const Duration(seconds: 3),
             snackPosition: SnackPosition.BOTTOM);
       }
+      othersRidesAction = OthersRidesAction.show;
       Globals().setLoading(false);
       notifyListeners();
       return;
     }
+    await mapService.addUserMarkers(close.map((e) => e.start).toList(),
+        Globals().user.isDriver ? EqUserType.passenger : EqUserType.driver);
 
-    void addRide(UserRide ride) {
+    Future<void> addRide(UserRide ride) async {
       mapService.circles.add(Circle(
           circleId: CircleId('userTo${ride.userId}'),
           fillColor: Colors.green.withOpacity(0.2),
@@ -520,15 +532,19 @@ class ApplicationBloc with ChangeNotifier {
           strokeColor: Colors.green,
           center: ride.finish,
           radius: ride.endRadius.toDouble()));
+      mapService.markers.add(Marker(
+          markerId: MarkerId('userTo${ride.userId}'),
+          position: ride.finish,
+          zIndex: 1,
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen)));
+
       mapService.addPolyline(ride.userId, ride.start, ride.finish);
     }
 
     for (var ride in close) {
-      addRide(ride);
+      await addRide(ride);
     }
-    mapService.addUserMarkers(close.map((e) => e.start).toList(),
-        Globals().user.isDriver ? EqUserType.passenger : EqUserType.driver);
-    if (Globals().userRide != null) addRide(Globals().userRide!);
+    if (Globals().userRide != null) await addRide(Globals().userRide!);
     Globals().setLoading(false);
     notifyListeners();
   }

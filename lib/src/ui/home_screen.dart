@@ -73,9 +73,7 @@ class HomeScreen extends StatelessWidget {
         if (appBloc.showOthersButton)
           FloatingActionButton(
             backgroundColor: Colors.grey,
-            child: Icon(Globals().user.isPassenger
-                ? Icons.directions_car
-                : Icons.emoji_people),
+            child: getShowOthersButtonIcon(appBloc.othersRidesAction),
             onPressed: appBloc.onShowOthersRides,
             heroTag: null,
           ),
@@ -102,5 +100,10 @@ class HomeScreen extends StatelessWidget {
   Future<bool> _onBackPressed(ApplicationBloc appBloc, ChatBloc chatBloc) {
     _changeBottomTab(appBloc.bottomNavIndex == 0 ? 1 : 0, appBloc, chatBloc);
     return Future.value(false);
+  }
+
+  static Icon getShowOthersButtonIcon(OthersRidesAction action) {
+    if (action == OthersRidesAction.clear) return const Icon(Icons.clear);
+    return Icon(Globals().user.isPassenger ? Icons.directions_car : Icons.hail);
   }
 }

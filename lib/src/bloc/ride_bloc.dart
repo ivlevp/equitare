@@ -11,7 +11,7 @@ import 'package:get/get_utils/src/extensions/internacionalization.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:intl/intl.dart';
 
-class RideBloc extends ChangeNotifier {
+class RideBloc {
   RideBloc(this._chatNotifications) {
     Globals().dbService.subscribeChatGlobal(-1, _onDbNewMessage);
     Globals().dbService.subscribeInvitationGlobal(-1, _onDbNewInvitation);
