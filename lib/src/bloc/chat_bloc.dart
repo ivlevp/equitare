@@ -190,7 +190,7 @@ class ChatBloc extends ChangeNotifier {
         createdAt: DateTime.now(),
         quickReplies: replies,
         user: _systemUser,
-        mentions: [currentUser],
+        //XXX05mentions: [currentUser],
         customProperties: {CustomProperty.style.name: CustomProperty.green},
         text: notification.message!);
     for (var r in replies) {

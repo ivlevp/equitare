@@ -1,4 +1,4 @@
-import 'package:badges/badges.dart';
+import 'package:badges/badges.dart' as badges;
 import 'package:equitare/src/bloc/application_bloc.dart';
 import 'package:equitare/src/bloc/search_bloc.dart';
 import 'package:equitare/src/models/user.dart';
@@ -70,10 +70,10 @@ class Sidebar extends StatelessWidget {
                       tabs: [
                     const Tab(icon: Icon(Icons.settings_outlined)),
                     Tab(
-                      icon: Badge(
-                          shape: BadgeShape.circle,
-                          position: BadgePosition.topEnd(),
-                          borderRadius: BorderRadius.circular(100),
+                      icon: badges.Badge(
+                        //XXX05shape: BadgeShape.circle,
+                          position: badges.BadgePosition.topEnd(),
+                          //XXX05borderRadius: BorderRadius.circular(100),
                           child: const Icon(Icons.message_outlined),
                           badgeContent: Container(
                             height: 5,

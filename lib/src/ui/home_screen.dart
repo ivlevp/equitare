@@ -1,4 +1,4 @@
-import 'package:badges/badges.dart';
+import 'package:badges/badges.dart' as badges;
 import 'package:equitare/src/bloc/application_bloc.dart';
 import 'package:equitare/src/bloc/chat_bloc.dart';
 import 'package:equitare/src/service/globals.dart';
@@ -41,10 +41,10 @@ class HomeScreen extends StatelessWidget {
                   BottomNavigationBarItem(
                     icon: chatBloc.hasUnreadMessages &&
                             appBloc.bottomNavIndex != 1
-                        ? Badge(
+                        ? badges.Badge(
                             badgeContent: Text(chatBloc.unreadMessagesCount),
-                            position: BadgePosition.topEnd(),
-                            badgeColor: Colors.green,
+                            position: badges.BadgePosition.topEnd(),
+                            //XXX05badgeColor: Colors.green,
                             child: const Icon(Icons.message_outlined),
                           )
                         : const Icon(Icons.message_outlined),

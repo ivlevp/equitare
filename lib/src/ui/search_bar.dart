@@ -2,9 +2,9 @@ import 'package:equitare/src/bloc/search_bloc.dart';
 import 'package:equitare/src/models/place.dart';
 import 'package:equitare/src/service/globals.dart';
 import 'package:flutter/material.dart';
-import 'package:implicitly_animated_reorderable_list/implicitly_animated_reorderable_list.dart';
-import 'package:implicitly_animated_reorderable_list/transitions.dart';
-import 'package:material_floating_search_bar/material_floating_search_bar.dart';
+import 'package:implicitly_animated_reorderable_list_2/implicitly_animated_reorderable_list_2.dart';
+import 'package:implicitly_animated_reorderable_list_2/transitions.dart';
+import 'package:material_floating_search_bar_2/material_floating_search_bar_2.dart';
 import 'package:provider/provider.dart';
 
 class SearchBar extends StatelessWidget {
@@ -114,13 +114,13 @@ class SearchBar extends StatelessWidget {
                       if (place.name.isNotEmpty) ...[
                         Text(
                           place.name,
-                          style: textTheme.subtitle1,
+                          style: textTheme.titleMedium,
                         ),
                         const SizedBox(height: 2)
                       ],
                       Text(
                         place.level2Address,
-                        style: textTheme.bodyText2!
+                        style: textTheme.bodyMedium!
                             .copyWith(color: Colors.grey.shade600),
                       ),
                     ],
